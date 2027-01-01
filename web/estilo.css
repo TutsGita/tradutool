@@ -778,6 +778,12 @@ select option {
   overflow: hidden;
 }
 
+@media (max-height: 820px) {
+  #vivo :is(small,span) {
+    -webkit-line-clamp: 1;
+  }
+}
+
 #ficha:has(#anda:not([hidden])) #vivo :is(small,span) {
   -webkit-line-clamp: 1;
 }

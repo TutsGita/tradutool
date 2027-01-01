@@ -36,4 +36,6 @@ cp src-tauri/target/release/tradutool.exe "$SAIDA/TraduTool.exe"
 cp -r recursos licencas LICENSE "$SAIDA/"
 mv "$SAIDA/recursos/LEIA-ME.txt" "$SAIDA/LEIA-ME.txt"
 python -I ferramentas/confere.py "$SAIDA"
+VERSAO=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+python -I ferramentas/fecha.py "$SAIDA" "$RAIZ/montado/TraduTool-$VERSAO.zip"
 echo "MONTADO em $SAIDA"

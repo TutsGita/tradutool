@@ -112,6 +112,11 @@ def main():
         ok("pasta com vários jogos", "2 pastas ficaram de fora" in aviso(), aviso())
         g.keyboard.press("Escape")
 
+        g.set_viewport_size({"width": 1200, "height": 720})
+        g.evaluate("document.querySelectorAll('#vivo span, #vivo small').forEach(x => x.textContent = 'Uma fala bem comprida, '.repeat(9))")
+        altura = g.evaluate("[document.querySelector('#p-jogos').scrollHeight, document.querySelector('#p-jogos').clientHeight]")
+        ok("com falas longas, cabe em 1200x720 sem rolar", altura[0] <= altura[1], altura)
+
         for largura, altura in [(960, 600), (1280, 760), (1920, 1080)]:
             g.set_viewport_size({"width": largura, "height": altura})
             for aba in ["grade", "dic", "opcoes", "jogos"]:

@@ -2,7 +2,10 @@
 // Uso: node testes/prova-tela.mjs <porta> <pasta das fotos> [partes separadas por virgula]
 // Partes: lista, menu, falas, dicionario, traduz, tamanhos. "tirar" so roda se for pedida: ela TIRA TODOS os jogos da lista de teste.
 // busca: abre o jogo de JOGO_NOVO pela tela e o deixa aberto no fim.
-// editor: o jogo tem de abrir com --remote-debugging-port. JOGO=nome PORTA_JOGO=9556 node testes/prova-tela.mjs 9444 <pasta> editor
+// editor: o jogo tem de abrir com --remote-debugging-port.
+//   No package.json da copia, em chromium-args. Com a janela coberta o jogo congela; para evitar, ponha tambem
+//   --disable-backgrounding-occluded-windows --disable-features=CalculateNativeWinOcclusion
+//   JOGO=nome PORTA_JOGO=9556 node testes/prova-tela.mjs 9444 <pasta> editor
 // Os jogos vem de fora, pelo nome que aparece na lista. Use sempre copias:
 //   JOGO_PRONTO  ja traduzido (e mais um qualquer, tambem traduzido)
 //   JOGO_RPG     RPG Maker MV ou MZ, com bastante texto, ainda sem traduzir
@@ -183,7 +186,7 @@ const PARTES = {
     await abre(nome);
     await clica('[data-acao=editar]');
     ok('página do editor no lugar da do jogo', await roda(`return !q('#p-editor').hidden && q('#p-jogos').hidden && qa('.j').length > 0`));
-    await roda('await d(700)');
+    await roda(`for (let i = 0; i < 20 && !q('#ed-estado').textContent.includes('fechado'); i++) await d(300)`);
     ok(
       'fechado: diz o que fazer',
       await roda(`return !q('#ed-abre').hidden && q('#ed-estado').textContent.includes('fechado') && q('#ed-cx').hidden`)
