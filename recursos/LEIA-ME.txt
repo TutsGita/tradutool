@@ -57,6 +57,7 @@ Não apague a pasta "_tradutool" dentro do jogo: ela guarda os arquivos originai
 MOD DO REN'PY (URM)
 É um programa de outra pessoa, o 0x52, e não vem junto. Baixe em https://0x52.dev/mods/Universal-Ren-Py-Mod-1000
 Depois ligue o ajuste "Mod do Ren'Py (URM)" e mostre o arquivo que termina em .rpa. Só precisa fazer isso uma vez.
+Para usar uma versão mais nova, apague o arquivo 0x52_URM.rpa da pasta "dados" e ligue o ajuste de novo.
 
 AINDA NÃO FUNCIONA
 Jogo em tela cheia exclusiva. Jogo aberto como administrador pode não deixar o português aparecer.

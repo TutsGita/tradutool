@@ -20,7 +20,7 @@ const NOVAS = [
 ];
 const MUDA = {
   farol: { total: 2114, feitas: 2114, aplicado: true, favorito: true, ultimo: agora - DIA },
-  bosque: { total: 860, feitas: 860, aplicado: true, ultimo: agora - 3 * DIA },
+  bosque: { idiomas: ['portuguese'], total: 860, feitas: 860, aplicado: true, ultimo: agora - 3 * DIA },
   cidade: { motor: 'unity', total: 412, feitas: 412, aplicado: true, favorito: true, ultimo: agora - 9 * DIA },
   duna: { motor: 'rpgmaker', versao: 'MZ', total: 3050, feitas: 1281, aplicado: true, ultimo: agora - 12 * DIA },
   fundo: { motor: 'rgss', versao: 'VX Ace', total: 1733, feitas: 1733, aplicado: true },
@@ -46,7 +46,8 @@ const COMANDOS = {
   pc: () => ({ versao: '0.9.0', windows: '10.0.26100', navegador: '140.0', usuario: 'Fulano' }),
   opcoes: () => null,
   textos: ({ id }) => structuredClone(textos[id]),
-  ler: ({ id }) => {
+  ler: async ({ id }) => {
+    await new Promise(r => setTimeout(r, 400));
     const l = [...Object.keys(textos[id].t), ...NOVAS];
     muda(id, { total: l.length });
     return l;

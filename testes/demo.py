@@ -74,6 +74,36 @@ def main():
         g.keyboard.press("Escape")
 
         jogo("Glass Woods")
+        g.click("#mais")
+        g.click("[data-acao=restaurar]")
+        g.wait_for_timeout(200)
+        g.click("#mais")
+        g.click("[data-acao=fila]")
+        ok("pulado pela fila diz o motivo", aviso() == "Glass Woods não foi traduzido: já traz português.", aviso())
+        g.click("#aviso button.p")
+        g.wait_for_function("document.querySelector('#aviso').innerText.includes('Fila terminada')", timeout=40000)
+        ok("e traduz mesmo assim se a pessoa quiser", "1 jogo traduzido." in aviso() and botao() == "Jogar traduzido", aviso())
+        g.keyboard.press("Escape")
+
+        # um jogo que ja tem portugues, aberto pelo botao, nao pode travar quem esta na fila atras dele
+        g.click("#mais")
+        g.click("[data-acao=restaurar]")
+        jogo("Silent North")
+        g.click("#mais")
+        g.click("[data-acao=restaurar]")
+        g.wait_for_timeout(200)
+        g.keyboard.press("Escape")
+        g.evaluate("""() => {
+          const abre = n => [...document.querySelectorAll('.j')].find(b => b.innerText.includes(n)).click();
+          const vai = document.querySelector('#vai');
+          abre('Glass Woods'); vai.click(); abre('Silent North'); window.dizia = vai.innerText.trim(); vai.click();
+        }""")
+        g.wait_for_function("document.querySelector('#aviso').innerText.includes('Fila terminada')", timeout=40000)
+        fim = aviso()
+        ok("a fila anda quando o primeiro é pulado", "1 jogo traduzido" in fim and "Glass Woods (já traz português)" in fim, fim)
+        ok("e o segundo estava mesmo na fila", g.evaluate("window.dizia") == "Pôr na fila", g.evaluate("window.dizia"))
+        g.keyboard.press("Escape")
+        jogo("Glass Woods")
         g.click("[data-chave=urm]")
         ok("sem o arquivo do URM, explica", "URM" in aviso() and g.is_visible("#aviso button.p"))
         ok("e o ajuste continua desligado", g.get_attribute("[data-chave=urm]", "aria-checked") == "false")

@@ -9,7 +9,7 @@ import re
 import sys
 
 # os modelos sao arquivos da Mozilla, conferidos por recursos/SOMAS.txt, e tem nomes proprios no vocabulario
-IGNORA = {"target", "gen", "montado", "node_modules", "dados", "modelos", ".git"}
+IGNORA = {"target", "gen", "montado", "node_modules", "modelos", ".git"}
 
 
 def conta(dados, palavra):

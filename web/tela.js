@@ -47,14 +47,16 @@ function avisa(e, botao, bom) {
     b.focus({ focusVisible: false });
   }
 }
+/** Erro de verdade: aparece na tela e vai para o relatorio. */
+function falhou(e) {
+  anota(erros, e);
+  avisa(e);
+}
 const tenta = async f => {
   try {
     avisa();
     return await f();
-  } catch (e) {
-    anota(erros, e);
-    avisa(e);
-  }
+  } catch (e) { falhou(e); }
 };
 const poe = j => {
   const k = jogos.findIndex(x => x.id === j.id);
@@ -160,7 +162,7 @@ const icone = n => {
 const linhas = {},
   mais = el('button', { type: 'button', className: 'mais', onclick: () => soma() }, icone('mais'), 'Solte a pasta de um jogo aqui');
 /** Com uma traducao em andamento, o botao de outro jogo serve para a fila. */
-const livre = j => !parado(j) && (!tarefa || ocupado(j) && emFila(j));
+const livre = j => !parado(j) && (!tarefa || le.lendo(j.id) || ocupado(j) && emFila(j));
 const joga = id => {
   const j = jogos.find(x => x.id === id);
   if (livre(j)) {
@@ -374,25 +376,52 @@ const SEM = {
 };
 /** Poe na fila ou tira dela. Sem nada em andamento, comeca na hora. */
 function enfileira(id) {
+  mesmoAssim.delete(id);
   fila = fila.includes(id) ? fila.filter(x => x !== id) : [...fila, id];
   if (!tarefa) return proximo();
   pinta();
 }
+function esqueceFila(id) {
+  fila = fila.filter(x => x !== id);
+  mesmoAssim.delete(id);
+}
+/** Jogos que a pessoa mandou traduzir mesmo ja tendo portugues ou estando noutro idioma. */
+const mesmoAssim = new Set();
 /** Traduz o proximo da fila, sem abrir o jogo. No fim, diz como foi. */
 async function proximo() {
   const id = fila.shift();
   if (id) {
-    const ficou = await traduzir(id, false, true);
-    (ficou ? passou.fora : passou.feitos).push(id);
+    const motivo = await traduzir(id, mesmoAssim.delete(id), true);
+    if (motivo) passou.fora.push({ id, ...motivo });
+    else passou.feitos.push(id);
     return proximo();
   }
   const { feitos, fora } = passou, nome = x => titulo(jogos.find(j => j.id === x)?.nome ?? '');
   passou = { feitos: [], fora: [] };
   if (!feitos.length && !fora.length) return;
+  const pulados = fora.filter(x => x.pulou).map(x => x.id);
+  const botao = pulados.length ? ['Traduzir mesmo assim', () => {
+    pulados.forEach(x => mesmoAssim.add(x));
+    fila.push(...pulados.filter(x => !fila.includes(x)));
+    if (!tarefa) proximo();
+  }] : null;
   const n = feitos.length === 1 ? '1 jogo traduzido' : `${feitos.length} jogos traduzidos`;
-  avisa(`Fila terminada: ${n}.` + (fora.length ? ` Ficou de fora: ${fora.map(nome).join(', ')}.` : ''), null, !fora.length);
+  const faltou = fora.map(x => `${nome(x.id)} (${x.porque})`).join(', ');
+  avisa(
+    !feitos.length && fora.length === 1
+      ? `${nome(fora[0].id)} não foi traduzido: ${fora[0].porque}.`
+      : `Fila terminada: ${n}.` + (faltou ? ` Ficou de fora: ${faltou}.` : ''),
+    botao,
+    !fora.length
+  );
 }
-/** Com `quieto` (fila), nao pergunta nem abre o jogo, e devolve true se ele ficou de fora. */
+/** O jogo saiu da vez. Fora da fila, guarda o motivo para o resumo e chama o proximo. */
+function pula(id, motivo, quieto) {
+  if (quieto) return motivo;
+  if (motivo) passou.fora.push({ id, ...motivo });
+  return proximo();
+}
+/** Com `quieto` (fila), nao pergunta nem abre o jogo, e devolve por que ele ficou de fora. */
 async function traduzir(id, forcar, quieto) {
   const t = tarefa = { id, fase: 'Lendo as falas', feitas: 0, total: 0, base: 0 };
   pinta();
@@ -405,7 +434,7 @@ async function traduzir(id, forcar, quieto) {
     if (temPt(j) && !forcar && !j.aplicado) {
       tarefa = null;
       pinta();
-      if (quieto) return true;
+      if (quieto || fila.length) return pula(id, { porque: 'já traz português', pulou: true }, quieto);
       return avisa(
         'Este jogo já traz tradução em português, que costuma ser melhor que a nossa. Procure por ela nas opções do jogo.',
         ['Traduzir mesmo assim', () => traduzir(id, true)],
@@ -416,7 +445,8 @@ async function traduzir(id, forcar, quieto) {
     if (SEM[lg] && !forcar && !j.aplicado) {
       tarefa = null;
       pinta();
-      if (quieto) return true;
+      const porque = lg === 'pt' ? 'já está em português' : 'idioma que o tradutor não conhece';
+      if (quieto || fila.length) return pula(id, { porque, pulou: true }, quieto);
       return avisa(SEM[lg], ['Traduzir mesmo assim', () => traduzir(id, true)]);
     }
     // guardado, para valer nas correcoes e no que aparecer durante o jogo
@@ -478,13 +508,14 @@ async function traduzir(id, forcar, quieto) {
   } catch (e) { erro = e; }
   tarefa = null;
   pinta();
-  if (erro) avisa(erro);
-  if (quieto) return !!erro || t.parar;
-  if (fila.length) proximo();
+  if (erro) falhou(erro);
+  let motivo = t.parar ? { porque: 'parado antes do fim' } : null;
+  if (erro) motivo = { porque: String(erro.message ?? erro).replace(/\.$/, '') };
+  if (quieto || fila.length) return pula(id, motivo, quieto);
 }
-const esquenta = () => traduz(['Hello there.'], { urgente: true }).catch(avisa); // carrega o tradutor enquanto o jogo abre
+const esquenta = () => traduz(['Hello there.'], { urgente: true }).catch(falhou); // carrega o tradutor enquanto o jogo abre
 const le = leitor({
-  chama, traduz, viu, avisa, pinta: () => pinta(),
+  chama, traduz, viu, avisa: falhou, pinta: () => pinta(),
   jogo: id => jogos.find(x => x.id === id),
   nomes: async id => nomesDe[id] ??= (await chama('textos', { id })).nomes,
 });
@@ -514,6 +545,7 @@ const ACAO = {
   favorito: j => tenta(async () => poe(await chama('favorito', { id: j.id, valor: !j.favorito }))),
   jogar: j => tenta(() => abre(j.id)), pasta: j => tenta(() => chama('pasta', { id: j.id })),
   restaurar: j => tenta(async () => {
+    esqueceFila(j.id);
     poe(await chama('restaurar', { id: j.id }));
     avisa('O jogo voltou ao original. A tradução continua guardada aqui.', null, true);
   }),
@@ -529,7 +561,8 @@ j.nome
         if (le.lendo(j.id)) await le.para();
         const sumiu = await chama('tirar', { id: j.id });
         jogos = jogos.filter(x => x.id !== j.id);
-        fila = fila.filter(x => x !== j.id);
+        esqueceFila(j.id);
+        passou = { feitos: passou.feitos.filter(x => x !== j.id), fora: passou.fora.filter(x => x.id !== j.id) };
         for (const m of [linhas, vivos, nomesDe, mostras]) delete m[j.id];
         esquece(j.id);
         ed.esquece(j.id);
@@ -553,26 +586,30 @@ $$('[data-acao]').forEach(b => b.onclick = () => {
   if (b.closest('#menu')) $('#menu').hidePopover();
   if (jogo()) ACAO[b.dataset.acao](jogo());
 });
-$$('.op[data-chave]').forEach(b => b.onclick = () => tenta(async () => {
-  const id = atual, chave = b.dataset.chave, valor = b.getAttribute('aria-checked') !== 'true';
+/** Liga ou desliga um ajuste do jogo `id`, mesmo que a pessoa ja esteja olhando outro. */
+async function opcao(id, chave, valor) {
   const falta = chave === 'urm' && valor && await chama('urm_falta');
-  const mostra = async () => { if (await chama('urm_escolhe')) b.click(); };
+  const mostra = async () => { if (await chama('urm_escolhe')) await opcao(id, chave, valor); };
   if (falta) return avisa(falta, ['Mostrar o arquivo', () => tenta(mostra)], true);
   poe(await chama('opcao', { id, chave, valor }));
   if (chave !== 'tela') return;
   if (!valor && le.lendo(id)) await le.para();
   if (valor && (await chama('busca_estado', { id })).aberto) await le.liga(id);
-}));
+}
+$$('.op[data-chave]').forEach(b => {
+  b.onclick = () => tenta(() => opcao(atual, b.dataset.chave, b.getAttribute('aria-checked') !== 'true'));
+});
 $('#de').onchange = e => tenta(async () => poe(await chama('opcao', { id: atual, chave: 'de', valor: e.target.value })));
 $('#para').onclick = () => {
   fila = [];
+  mesmoAssim.clear();
   tarefa.parar = true;
   tarefa.fase = 'Parando';
   pinta();
 };
 $('#aviso>button').onclick = () => avisa();
 
-const ed = editor({ chama, el, jogo, avisa, tenta, abre }), bu = busca({ chama, jogo, avisa, tenta, abre });
+const ed = editor({ chama, el, jogo, avisa, falhou, tenta, abre }), bu = busca({ chama, jogo, avisa, tenta, abre });
 function aba(n, quieto) {
   ed.sai();
   bu.sai();
@@ -756,7 +793,7 @@ T.event.listen('pedido', async ({ payload: { n, id, texto } }) => {
     const d = nomesDe[id] ??= (await chama('textos', { id })).nomes, j = jogos.find(x => x.id === id);
     r = (await traduz([texto], { de: j?.de, nomes: d, urgente: true })).get(texto) ?? '';
     if (r !== texto) viu(id, [[texto, r]]);
-  } catch (e) { avisa(e); }
+  } catch (e) { falhou(e); }
   chama('responder', { n, texto: r });
 });
 $('#max').onclick = () => T.window.getCurrentWindow().toggleMaximize();

@@ -45,23 +45,28 @@ function trocaNome(de, para, genero) {
   const comeco = new Map([...depois, ...antes]);
   return s => s.replace(r, (_, a, nome, d) => acerta(a, comeco) + caixa(nome, para) + acerta(d, depois));
 }
+const geladeira = trocaNome('frigorífico', 'geladeira', 'f');
 const NOMES = [
   trocaNome('casa de banho', 'banheiro', 'm'),
   trocaNome('casas de banho', 'banheiros', 'm'),
   trocaNome('ecrã', 'tela', 'f'),
   trocaNome('ecrãs', 'telas', 'f'),
-  trocaNome('frigorífico', 'geladeira', 'f'),
+  s => ABATEDOURO.test(s) ? s : geladeira(s),
   trocaNome('autoclismo', 'descarga', 'f'),
 ];
 
 /** "Apanhar" so vira "pegar" com alguma coisa depois: "apanhou do irmão" e "apanhou uma surra" ja sao do Brasil. */
 const COISA = '(?:[oa]s?|uma?|uns|umas|est[ea]s?|ess[ea]s?|aquel[ea]s?|isso|isto|aquilo|tudo|algo|todos|todas|alguns|algumas'
-  + '|meus?|minhas?|seus?|suas?|nossos?|nossas?|outros?|outras?|dois|duas|três|mais)';
-const APANHAR = new RegExp(`${INICIO}(a)panh(ar|a|e|o|am|em|amos|ei|ou|aram|ava|avam|ando)(?= ${COISA} (?!surra|sova|tareia))${FIM}`, 'gi');
+  + '|meus?|minhas?|seus?|suas?|nossos?|nossas?|outros?|outras?|dois|duas|três)';
+const PANCADA = `(?:[${LETRA}]+ )?(?:surra|sova|tareia|coça|couro|tapas?|socos?|chutes?|murros?|vez|vezes|vida|dias?|noites?|anos?)`;
+const APANHAR = new RegExp(
+  `${INICIO}(a)panh(ar|a|e|o|am|em|amos|ei|ou|aram|ava|avam|ando)(?= ${COISA} (?!${PANCADA}${FIM}))${FIM}`,
+  'gi',
+);
 const APANHAR_ELE = new RegExp(`${INICIO}(a)panh(á)(?=-[ln][oa]s?${FIM})`, 'gi');
 const pegar = (_, a, fim) => (a === 'A' ? 'P' : 'p') + 'eg' + (/^e/i.test(fim) ? 'u' : '') + fim;
 
-const BOTAO = '(?:botão|botões|tecla|teclas|interruptor|gatilho|pedal|campainha|alavanca|enter|play|start|esc|espaço)';
+const BOTAO = '(?:botão|botões|tecla|teclas|interruptor|gatilho|pedal|campainha|alavanca|enter|play|start|esc|barra(?= de espaço))';
 const SEM_EM = {
   no: 'o', na: 'a', nos: 'os', nas: 'as', num: 'um', numa: 'uma', neste: 'este', nesta: 'esta', nesse: 'esse', nessa: 'essa',
 };
@@ -74,8 +79,15 @@ const apertar = (_, c, fim, em) => {
   const artigo = SEM_EM[em.toLowerCase()];
   return (c === 'C' ? 'A' : 'a') + 'pert' + fim + (artigo ? ` ${artigo} ` : ' ');
 };
-/** "A partilha" da herança e um nome; o resto e o verbo. */
-const PARTILHAR = new RegExp(`(?<!${INICIO}(?:a|as|uma|da|das|na|nas|sua|nossa) )${INICIO}(p)artilh(?=[${LETRA}])`, 'gi');
+/** "A partilha" da herança e um nome. "Partilha" so e verbo com alguem antes. */
+const PARTILHAR = new RegExp(
+  `${INICIO}partilh(?=(?:ar|arem|armos|ou|ei|ando|ad[oa]s?|o|am|amos|ava|avam|aram|em?)${FIM})`
+    + `|(?<=${INICIO}(?:ele|ela|você|quem|que|tu|não|gente|nunca|sempre) )partilh(?=as?${FIM})`
+    + `|${INICIO}partilh(?=a (?:isso|isto|tudo|comigo|conosco)${FIM})`,
+  'gi',
+);
+/** Lugar onde se trabalha com carne: esse nome e do Brasil tambem. */
+const ABATEDOURO = new RegExp(`trabalh[${LETRA}]* n(?:o|um) frigorífico`, 'i');
 
 export function portugal(s) {
   for (const troca of NOMES) s = troca(s);
@@ -84,5 +96,5 @@ export function portugal(s) {
     .replace(APANHAR, pegar)
     .replace(APANHAR_ELE, pegar)
     .replace(CARREGAR, apertar)
-    .replace(PARTILHAR, (_, p) => (p === 'P' ? 'C' : 'c') + 'ompartilh');
+    .replace(PARTILHAR, x => (x[0] === 'P' ? 'C' : 'c') + 'ompartilh');
 }

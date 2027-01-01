@@ -29,6 +29,8 @@ cargo build --release --features custom-protocol --manifest-path src-tauri/Cargo
   || { cat "$REGISTRO"; echo "NAO COMPILOU"; exit 1; }
 
 (cd recursos && sha256sum --quiet -c SOMAS.txt) || { echo "MODELO OU PACOTE DIFERENTE DO ESPERADO"; exit 1; }
+# quem testou ali dentro deixou a lista de jogos dele: nao pode ir no pacote
+[ ! -e "$SAIDA/dados" ] || { echo "TEM $SAIDA/dados: tire essa pasta dali antes de montar"; exit 1; }
 mkdir -p "$SAIDA"
 cp src-tauri/target/release/tradutool.exe "$SAIDA/TraduTool.exe"
 cp -r recursos licencas LICENSE "$SAIDA/"

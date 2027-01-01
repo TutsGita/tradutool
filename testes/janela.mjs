@@ -1,4 +1,5 @@
-// Conversa com o TraduTool aberto em modo de teste (variavel do Windows WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=porta). Usado por previa.mjs e prova-tela.mjs.
+// Conversa com o TraduTool aberto em modo de teste. Usado por previa.mjs e prova-tela.mjs.
+// Para abrir assim: WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<porta livre> TraduTool.exe
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,9 +11,12 @@ const ATALHOS = `
 
 export const espera = ms => new Promise(r => setTimeout(r, ms));
 
-export async function conecta(porta) {
+/** So aceita a pagina do TraduTool (ou a de `dono`, no jogo): a porta pode ser de outro programa aberto no PC. */
+export async function conecta(porta, dono = /^https?:\/\/tauri\.localhost\//) {
   const paginas = await (await fetch(`http://127.0.0.1:${porta}/json`)).json();
-  const ws = new WebSocket(paginas.find(x => x.type === 'page').webSocketDebuggerUrl);
+  const pagina = paginas.find(x => x.type === 'page' && dono.test(x.url));
+  if (!pagina) throw new Error(`A porta ${porta} é de outro programa. Use uma porta livre.`);
+  const ws = new WebSocket(pagina.webSocketDebuggerUrl);
   await new Promise(r => { ws.onopen = r; });
 
   let n = 0;

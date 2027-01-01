@@ -161,6 +161,7 @@ const NAO_E_JOGO: [&str; 14] = [
     "config",
     "updater",
 ];
+const VARIOS: &str = "Essa pasta tem vários programas. Solte aqui o arquivo que abre o jogo.";
 /// Motor que o programa nao conhece: fica o executavel, e a traducao e pela tela.
 fn outro(p: &Path, dado: Option<&Path>) -> Result<Option<Jogo>, String> {
     let serve = |e: &PathBuf| ext(e, "exe") && !NAO_E_JOGO.iter().any(|n| radical(e).to_lowercase().contains(n));
@@ -169,7 +170,7 @@ fn outro(p: &Path, dado: Option<&Path>) -> Result<Option<Jogo>, String> {
         None => itens(p).into_iter().filter(serve).collect(),
     };
     if exes.len() > 4 {
-        return Err("Essa pasta tem vários programas. Solte aqui o arquivo que abre o jogo.".into());
+        return Err(VARIOS.into());
     }
     let pasta = p.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
     let tamanho = |e: &PathBuf| fs::metadata(e).map(|m| m.len()).unwrap_or(0);
@@ -250,6 +251,7 @@ pub fn reconhece_varios(p: &Path) -> (Vec<Jogo>, usize) {
         match reconhece(x) {
             Ok(j) if j.motor != "outro" => jogos.push(j),
             Ok(_) => fora += 1,
+            Err(e) if e == VARIOS => fora += 1,
             Err(_) => {}
         }
     }
@@ -271,12 +273,17 @@ mod testes {
                 "Bosque/www/js/rpg_core.js",
                 "Bosque/Game.exe",
                 "Programa/programa.exe",
+                "Pacote/a.exe",
+                "Pacote/b.exe",
+                "Pacote/c.exe",
+                "Pacote/d.exe",
+                "Pacote/e.exe",
                 "fotos/a.png",
             ],
         );
         let (jogos, fora) = reconhece_varios(&p);
         let motores: Vec<_> = jogos.iter().map(|j| j.motor.as_str()).collect();
-        assert_eq!((motores, fora), (vec!["rpgmaker", "renpy"], 1));
+        assert_eq!((motores, fora), (vec!["rpgmaker", "renpy"], 2));
     }
     fn pasta(n: &str, arquivos: &[&str]) -> PathBuf {
         let p = std::env::temp_dir().join("tradutool-jogo").join(n);

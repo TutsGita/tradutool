@@ -23,7 +23,7 @@ const PRONTOS = { contador: 'Contador', counter: 'Contador', count: 'Contagem', 
 const maiuscula = s => s && s[0].toUpperCase() + s.slice(1);
 
 /** `op` traz da tela principal: chama, el, jogo, avisa, tenta e abre. */
-export function editor({ chama, el, jogo, avisa, tenta, abre }) {
+export function editor({ chama, el, jogo, avisa, falhou = avisa, tenta, abre }) {
   let aba = 'grupo', vez = 0, dono = null, campos = new Map(), dados = null, abrindo = 0;
   const nomes = {}; // por jogo: nome original -> traduzido
 
@@ -246,7 +246,7 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
           pinta();
           if (v.jogo?.itens || v.jogo?.valores) traduzNomes(v.jogo.itens ?? v.jogo.valores, j);
         } else continue;
-      } catch (e) { avisa(e); }
+      } catch (e) { falhou(e); }
       await new Promise(r => setTimeout(r, 1000));
     }
   }

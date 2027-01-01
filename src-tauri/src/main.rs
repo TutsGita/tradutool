@@ -254,7 +254,7 @@ fn urm_falta(a: State<App>) -> Option<&'static str> {
 async fn urm_escolhe(app: AppHandle) -> R<bool> {
     let dialogo = rfd::AsyncFileDialog::new().set_title("Mostre o arquivo do mod URM").add_filter("Mod do Ren'Py", &["rpa"]);
     let Some(p) = dialogo.pick_file().await else { return Ok(false) };
-    encaixe::urm_guarda(&app.state::<App>().dados, &p.read().await).map(|_| true)
+    encaixe::urm_guarda(&app.state::<App>().dados, &p.file_name(), &p.read().await).map(|_| true)
 }
 
 /// Le as falas do jogo. No Godot nao precisa: traduz enquanto se joga.

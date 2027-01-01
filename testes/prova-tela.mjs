@@ -86,9 +86,9 @@ const PARTES = {
   async menu() {
     await abre(PRONTO);
     await clica('#mais');
-    ok('menu abre com foco', (await foco()).includes('Nomes'), await foco());
+    ok('menu abre com foco', (await foco()).includes('favoritos'), await foco());
     await tecla('ArrowDown', 40);
-    ok('seta anda no menu', (await foco()).includes('capa'), await foco());
+    ok('seta anda no menu', (await foco()).includes('Nomes'), await foco());
     await tecla('Escape', 27);
     ok('Esc fecha o menu e volta', (await foco()).startsWith('mais'), await foco());
   },
@@ -134,9 +134,9 @@ const PARTES = {
     await foto('traduzindo');
     ok('andamento à vista', await roda(`return !q('#anda').hidden && /^\\d+%$/.test(q('#pct').textContent)`));
     ok('Falas e Mais à mão, Tirar travado', await roda(`const v = s => q(s).offsetWidth > 0;
-      return v('[data-acao=falas]') && v('#mais') && !v('#vai') && q('[data-acao=tirar]').disabled`));
+      return v('[data-acao=falas]') && v('#mais') && q('[data-acao=tirar]').disabled`));
     await abre(PRONTO);
-    ok('outro jogo não mostra o andamento', await roda(`return q('#anda').hidden && q('#vai').disabled`));
+    ok('outro jogo não mostra o andamento', await roda(`return q('#anda').hidden`));
     await abre(RPG);
     await roda(`q('#para').click(); while (!q('#anda').hidden) await d(50)`);
     ok(
@@ -233,7 +233,7 @@ async function provaEditor(nome, porta) {
     await clica('#ed-abre');
     for (let i = 0; i < 60 && !g; i++) {
       await espera(500);
-      g = await conecta(porta).catch(() => null);
+      g = await conecta(porta, /index\.html/).catch(() => null);
     }
     for (let i = 0; i < 40 && !(await g.roda(`return /Title/.test(window.SceneManager?._scene?.constructor.name)`)); i++) await espera(400);
     await espera(1500);

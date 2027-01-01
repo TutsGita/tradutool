@@ -43,9 +43,10 @@ const SEM_URM: &str =
 pub fn urm_falta(dados: &Path) -> Option<&'static str> {
     (!dados.join(URM).is_file()).then_some(SEM_URM)
 }
-pub fn urm_guarda(dados: &Path, b: &[u8]) -> R<()> {
-    if !b.starts_with(b"RPA-") {
-        return Err("Esse arquivo não é o mod URM. Procure o que termina em .rpa.".into());
+/// O nome tambem conta: todo jogo de Ren'Py tem arquivos .rpa, e um deles no lugar do mod estragaria os outros jogos.
+pub fn urm_guarda(dados: &Path, nome: &str, b: &[u8]) -> R<()> {
+    if !b.starts_with(b"RPA-") || !nome.to_lowercase().contains("urm") {
+        return Err("Esse arquivo não é o mod URM. O nome dele costuma ser 0x52_URM.rpa.".into());
     }
     fs::create_dir_all(dados).and_then(|_| seguro(&dados.join(URM), b)).map_err(erro("Não consegui guardar o arquivo do mod."))
 }
@@ -801,7 +802,7 @@ mod testes {
     #[test]
     fn urm_que_ja_estava_la_nao_e_apagado() {
         let (mut j, b) = jogo("urm", "renpy");
-        urm_guarda(&b.join("dados"), b"RPA-3.0 baixado").unwrap();
+        urm_guarda(&b.join("dados"), "0x52_URM.rpa", b"RPA-3.0 baixado").unwrap();
         fs::write(j.pasta.join("game/0x52_URM.rpa"), "deles").unwrap();
         let antes = retrato(&j.pasta);
         j.urm = true;
@@ -818,7 +819,8 @@ mod testes {
         j.urm = true;
         let e = Encaixe::abre(&j, &b.join("dados")).unwrap().poe(&rec(), 51733, &HashMap::new(), &HashMap::new());
         assert!(e.unwrap_err().contains("0x52.dev"));
-        assert!(urm_guarda(&b.join("dados"), b"<html>pagina de erro</html>").is_err());
+        assert!(urm_guarda(&b.join("dados"), "0x52_URM.rpa", b"<html>pagina de erro</html>").is_err());
+        assert!(urm_guarda(&b.join("dados"), "archive.rpa", b"RPA-3.0 de um jogo").is_err());
         assert!(!b.join("dados/0x52_URM.rpa").exists());
     }
 }
