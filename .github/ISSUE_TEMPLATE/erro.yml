@@ -1,0 +1,25 @@
+name: Algo deu errado
+description: Um jogo que não traduziu, travou ou ficou estranho
+labels: [erro]
+body:
+  - type: dropdown
+    id: motor
+    attributes:
+      label: Motor do jogo
+      description: Aparece embaixo do nome do jogo no TraduTool.
+      options: [Ren'Py, RPG Maker MV ou MZ, "RPG Maker XP, VX ou VX Ace", Unity, Godot, Pela tela, Não sei]
+    validations:
+      required: true
+  - type: textarea
+    id: aconteceu
+    attributes:
+      label: O que aconteceu
+      description: Diga o que você clicou e o que apareceu. O nome do jogo ajuda, mas é opcional.
+    validations:
+      required: true
+  - type: textarea
+    id: relato
+    attributes:
+      label: Relatório de erro
+      description: No TraduTool, abra Opções e clique em "Copiar relatório de erro". Ele não leva seu nome nem suas pastas.
+      render: text

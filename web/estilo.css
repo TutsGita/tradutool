@@ -940,6 +940,17 @@ select option {
   text-align: center;
 }
 
+.marca {
+  height: 40px;
+  justify-self: center;
+}
+
+#p-opcoes .marca {
+  height: 30px;
+  justify-self: start;
+  align-self: flex-start;
+}
+
 #vazio .varios {
   justify-self: center;
 }
@@ -1180,6 +1191,10 @@ select option {
 
 #p-opcoes {
   gap: 9px;
+}
+
+#p-opcoes > * {
+  flex-shrink: 0;
 }
 
 #p-opcoes h2 {

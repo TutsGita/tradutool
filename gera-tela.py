@@ -138,6 +138,7 @@ TELA = f'''
           </div>
         </div>
         <div id="vazio" hidden>
+          <img class="marca" src="marca.svg" alt="TraduTool">
           <button type="button" class="soma">
             {ic("mais")}
             <b>Solte aqui a pasta de um jogo</b>
@@ -145,8 +146,7 @@ TELA = f'''
           </button>
           <button class="q varios" type="button">{ic("pasta")}Adicionar a pasta com todos os jogos</button>
           <p>
-            Ren'Py, RPG Maker MV e MZ, Unity e Godot por dentro; os outros, lendo a tela. Tudo acontece neste PC, sem
-            internet.
+            Ren'Py, RPG Maker, Unity e Godot por dentro; os outros, lendo a tela. Tudo acontece neste PC, sem internet.
           </p>
         </div>
       </section>
@@ -259,6 +259,7 @@ TELA = f'''
         <p>O relatório leva a versão do programa, o motor do jogo e os últimos erros. Não leva seu nome, suas pastas nem o nome dos jogos.</p>
         <button class="q" id="relato" type="button">Copiar relatório de erro</button>
         <h3>Sobre</h3>
+        <img class="marca" src="marca.svg" alt="">
         <p>
           TraduTool <span id="versao"></span>, programa livre (GPL 3.0) feito por TutsGita. Usa o tradutor Bergamot e os
           modelos da Mozilla (MPL 2.0), XUnity.AutoTranslator e BepInEx (MIT), UnityDoorstop (LGPL 2.1) e Tauri (MIT).

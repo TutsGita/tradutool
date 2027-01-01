@@ -1,7 +1,13 @@
+![TraduTool: seus jogos em português do Brasil](fotos/anuncio.jpg)
+
 # TraduTool
 
 Traduz jogos de PC para o **português do Brasil**, sem internet e sem mandar nada para fora do computador.
 Você solta a pasta do jogo na janela, clica em "Traduzir e jogar" e pronto.
+
+> **Versão 0.9.0, em teste aberto.** Funciona, mas ainda passou por poucos computadores. Achou um erro? [Conte aqui](../../issues/new/choose).
+
+**[Baixar para Windows](../../releases)** · [Novidades](NOVIDADES.md) · [Como usar](#como-usar)
 
 ![Página de um jogo no TraduTool](fotos/jogo.jpg)
 
@@ -39,6 +45,9 @@ Precisa de Windows 10 ou 11 de 64 bits e de uns 2 GB de memória livre enquanto 
 O Windows pode avisar que o programa é desconhecido, porque ele não tem assinatura paga.
 O resto está no `LEIA-ME.txt` que vem junto.
 
+Para ler as falas de um jogo em Ren'Py, o TraduTool abre o próprio jogo por alguns segundos, sem mostrar a janela.
+Por isso, só adicione jogos de onde você confia.
+
 ## Limites
 
 - A tradução é automática: erra gírias, piadas e frases cortadas ao meio. Use "Falas" para corrigir.
@@ -53,7 +62,7 @@ Em Opções, "Copiar relatório de erro" gera um texto sem o seu nome, as suas p
 
 ## Achou um erro?
 
-Abra uma *issue* dizendo o motor do jogo e o que aconteceu, e cole o relatório de erro.
+[Preencha este formulário](../../issues/new/choose) com o motor do jogo, o que aconteceu e o relatório de erro.
 
 ---
 

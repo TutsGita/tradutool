@@ -9,12 +9,18 @@ use std::{
 const PNG: [u8; 16] = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0, 0, 13, b'I', b'H', b'D', b'R'];
 const MENU: [&str; 4] = ["gui/main_menu.png", "gui/main_menu.jpg", "gui/main_menu.webp", "gui/main_menu.jpeg"];
 
+/// Imagem maior que isto nao e capa.
+const GRANDE: u64 = 50_000_000;
+fn imagem(p: &Path) -> Option<Vec<u8>> {
+    fs::metadata(p).ok().filter(|m| m.len() <= GRANDE)?;
+    fs::read(p).ok()
+}
 /// Imagem da tela de titulo, se estiver nos arquivos.
 pub fn arte(j: &Jogo) -> Option<Vec<u8>> {
     match j.motor.as_str() {
         "renpy" => {
             let g = j.pasta.join("game");
-            if let Some(b) = MENU.iter().find_map(|m| fs::read(g.join(m)).ok()) {
+            if let Some(b) = MENU.iter().find_map(|m| imagem(&g.join(m))) {
                 return Some(b);
             }
             let mut v: Vec<_> = fs::read_dir(&g)
@@ -30,8 +36,8 @@ pub fn arte(j: &Jogo) -> Option<Vec<u8>> {
             let b = j.pasta.join(crate::rpg::base(&j.pasta));
             let s = fs::read_to_string(b.join("data/System.json")).ok()?;
             let s: serde_json::Value = serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()?;
-            let n = s["title1Name"].as_str().filter(|n| !n.is_empty())?;
-            ["png", "png_", "rpgmvp"].iter().find_map(|e| fs::read(b.join(format!("img/titles1/{n}.{e}"))).ok()).map(abre_png)
+            let n = s["title1Name"].as_str().filter(|n| !n.is_empty() && crate::encaixe::dentro(n))?;
+            ["png", "png_", "rpgmvp"].iter().find_map(|e| imagem(&b.join(format!("img/titles1/{n}.{e}")))).map(abre_png)
         }
         _ => None,
     }
@@ -41,7 +47,7 @@ pub fn desenho(j: &Jogo) -> Option<Vec<u8>> {
     if j.motor != "rpgmaker" {
         return None;
     }
-    ["icon/icon.png", "www/icon/icon.png"].iter().find_map(|p| fs::read(j.pasta.join(p)).ok())
+    ["icon/icon.png", "www/icon/icon.png"].iter().find_map(|p| imagem(&j.pasta.join(p)))
 }
 /// O RPG Maker troca so o comeco do PNG, que e sempre igual.
 fn abre_png(b: Vec<u8>) -> Vec<u8> {
@@ -297,6 +303,20 @@ mod testes {
     }
     fn jogo(motor: &str, p: &Path) -> Jogo {
         Jogo { motor: motor.into(), pasta: p.into(), ..Default::default() }
+    }
+    #[test]
+    fn capa_enorme_ou_de_fora_do_jogo_fica_de_lado() {
+        let p = std::env::temp_dir().join("tradutool-capa-fora");
+        let _ = fs::remove_dir_all(&p);
+        fs::create_dir_all(p.join("data")).unwrap();
+        fs::create_dir_all(p.join("img/titles1")).unwrap();
+        fs::write(p.join("segredo.png"), "x").unwrap();
+        fs::write(p.join("data/System.json"), r#"{"title1Name":"../../segredo"}"#).unwrap();
+        assert!(arte(&jogo("rpgmaker", &p)).is_none());
+        let g = p.join("grande.png");
+        fs::File::create(&g).unwrap().set_len(GRANDE + 1).unwrap();
+        assert!(imagem(&g).is_none());
+        assert!(imagem(&p.join("segredo.png")).is_some());
     }
     #[test]
     fn capa_do_rpgmaker_trancada_abre() {

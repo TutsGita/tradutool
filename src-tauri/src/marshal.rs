@@ -76,6 +76,8 @@ type R<T> = Result<T, &'static str>;
 const CORTADO: &str = "arquivo cortado";
 /// Passa longe do que um jogo usa e para antes de faltar memoria na pilha.
 const FUNDO: usize = 100;
+/// Um mapa de verdade tem alguns milhares de objetos.
+const MUITOS: usize = if cfg!(test) { 20_000 } else { 5_000_000 };
 struct Leitor<'a> {
     b: &'a [u8],
     i: usize,
@@ -176,6 +178,9 @@ impl Leitor<'_> {
         }
         // o numero do objeto vale desde o comeco dele, antes do que tem dentro
         let eu = self.d.obj.len();
+        if eu >= MUITOS {
+            return Err("objetos demais");
+        }
         self.d.obj.push(Objeto { tipo: Tipo::Lista(vec![]), extras: None, marcas });
         let tipo = match t {
             b'"' => Tipo::Texto(self.bytes()?),

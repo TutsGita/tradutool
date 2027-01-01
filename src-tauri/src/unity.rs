@@ -16,8 +16,12 @@ fn fim(b: &[u8], i: usize) -> Option<usize> {
     b.get(i..)?.iter().position(|x| *x == 0).map(|n| i + n + 1)
 }
 
+/// O LZ4 nunca aumenta mais de 255 vezes: quem promete mais do que isso esta estragado.
+fn cabe(veio: usize, tam: usize) -> bool {
+    tam <= 1 << 30 && tam / 255 <= veio
+}
 fn lz4(b: &[u8], tam: usize) -> Option<Vec<u8>> {
-    if tam > 1 << 30 {
+    if !cabe(b.len(), tam) {
         return None;
     }
     let mut r: Vec<u8> = Vec::with_capacity(tam);
@@ -93,6 +97,8 @@ fn pacote(b: &[u8], faz: &mut dyn FnMut(&[u8])) -> Option<()> {
     }
     let n = u32be(&info, k)?;
     k += 4;
+    // pacote estragado pode pedir o mesmo bloco sem parar
+    let mut resta = 8usize << 30;
     for _ in 0..n {
         let (o, t) = (u64be(&info, k)?, u64be(&info, k + 8)?);
         let f = fim(&info, k + 20)?;
@@ -104,6 +110,7 @@ fn pacote(b: &[u8], faz: &mut dyn FnMut(&[u8])) -> Option<()> {
         }
         let mut d: Vec<u8> = vec![];
         for (p, u, c, f) in blocos.iter().filter(|x| x.0 < ate && x.0 + x.1 > o) {
+            resta = resta.checked_sub(*u)?;
             let y = match f {
                 0 => c.to_vec(),
                 2 | 3 => lz4(c, *u)?,
@@ -232,13 +239,13 @@ fn programa(b: &[u8], l: &mut Leitura) -> Option<()> {
 }
 fn junta(p: &Path, v: &mut Vec<PathBuf>, fundo: u8) {
     for e in fs::read_dir(p).into_iter().flatten().flatten() {
-        let e = e.path();
-        if e.is_dir() {
+        let Ok(t) = e.file_type() else { continue };
+        if t.is_dir() {
             if fundo < 6 {
-                junta(&e, v, fundo + 1);
+                junta(&e.path(), v, fundo + 1);
             }
-        } else {
-            v.push(e);
+        } else if t.is_file() {
+            v.push(e.path());
         }
     }
 }
@@ -309,6 +316,11 @@ mod testes {
         let mut l = Leitura::default();
         varre(&b, &mut l);
         assert_eq!(l.falas, ["Press any key", "Start", "開始する"]);
+    }
+    #[test]
+    fn bloco_que_promete_mais_do_que_cabe_e_recusado() {
+        assert!(!cabe(16, 1 << 30), "16 bytes nao viram 1 GB");
+        assert!(cabe(16, 255 * 16) && cabe(1 << 20, 100 << 20));
     }
     #[test]
     fn separa_as_falas_de_um_roteiro() {

@@ -70,3 +70,11 @@ fn o_mais_fundo_cabe_numa_pilha_pequena() {
     };
     std::thread::Builder::new().stack_size(1 << 20).spawn(faz).unwrap().join().unwrap();
 }
+#[test]
+fn objetos_demais_param_a_leitura() {
+    let n = MUITOS as i32 + 10;
+    let mut b = vec![4, 8, b'['];
+    poe_int(&mut b, n);
+    b.extend([b'"', 0].repeat(n as usize));
+    assert_eq!(le(&b).err(), Some("objetos demais"));
+}

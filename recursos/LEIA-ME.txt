@@ -10,6 +10,7 @@ COMO USAR
 3. Clique em "Traduzir e jogar".
 
 Ren'Py e RPG Maker (XP, VX, VX Ace, MV e MZ): traduzem tudo antes de abrir. Depois disso o jogo fica traduzido mesmo com o TraduTool fechado.
+Para ler as falas de um jogo em Ren'Py, o TraduTool abre o próprio jogo por alguns segundos, sem mostrar a janela. Só adicione jogos de onde você confia.
 Unity: traduz antes o que acha nos arquivos e o resto enquanto você joga. Deixe o TraduTool aberto.
 Godot: traduz enquanto você joga. Deixe o TraduTool aberto.
 Os outros: traduz pela tela, explicado a seguir.

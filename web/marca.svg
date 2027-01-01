@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 811 128">
+  <g transform="scale(.5)">
+  <rect width="256" height="256" rx="58" fill="#ffc83d"/>
+  <path fill="#14110a" transform="translate(128 128) scale(0.86) translate(-128 -132)" d="M58 40H198A32 32 0 0 1 230 72V94A32 32 0 0 1 198 126H168V140C168 184 142 214 98 226C89 228 84 219 91 212C102 200 104 186 104 170V126H58A32 32 0 0 1 26 94V72A32 32 0 0 1 58 40Z"/>
+  </g>
+  <g fill="none" stroke="#f3f4f8" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path transform="translate(176 106)" d="M2-84H62M32-84V0"/>
+    <path transform="translate(254 106)" d="M0 0V-58M0-30C0-50 10-58 27-57"/>
+    <path transform="translate(305 106)" d="M52-58V0M52-29A26 28 0 1 1 0-29A26 28 0 1 1 52-29"/>
+    <path transform="translate(387 106)" d="M52-90V0M52-29A26 28 0 1 1 0-29A26 28 0 1 1 52-29"/>
+    <path transform="translate(469 106)" d="M0-58V-25A25 25 0 0 0 50-25V-58M50-25V0"/>
+    <path transform="translate(549 106)" d="M2-84H62M32-84V0" stroke="#ffc83d"/>
+    <path transform="translate(627 106)" d="M56-29A28 29 0 1 1 0-29A28 29 0 1 1 56-29" stroke="#ffc83d"/>
+    <path transform="translate(713 106)" d="M56-29A28 29 0 1 1 0-29A28 29 0 1 1 56-29" stroke="#ffc83d"/>
+    <path transform="translate(799 106)" d="M0-90V0" stroke="#ffc83d"/>
+  </g>
+</svg>

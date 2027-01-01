@@ -1,6 +1,9 @@
 //! "Editar jogo": a conversa com o jogo aberto e a copia dos saves.
 //! O jogo pergunta o que fazer e fica esperando; so quem tem a chave daquele jogo e atendido.
-use crate::{encaixe::seguro, jogo::Jogo};
+use crate::{
+    encaixe::{direto, seguro, DESVIO},
+    jogo::Jogo,
+};
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, VecDeque},
@@ -64,6 +67,10 @@ impl Ponte {
         self.sinal.notify_all();
     }
 
+    /// A chave e a deste jogo? Visto antes de ler o que veio, para estranho nao ocupar memoria.
+    pub fn confere(&self, id: &str, chave: &str) -> bool {
+        self.canais.lock().unwrap().get(id).is_some_and(|c| !c.chave.is_empty() && c.chave == chave)
+    }
     /// O jogo bateu na porta: recebe a resposta dele e segura ate haver um pedido. None = chave errada.
     pub fn atende(&self, id: &str, chave: &str, corpo: &str) -> Option<String> {
         let mut m = self.canais.lock().unwrap();
@@ -165,7 +172,7 @@ pub fn copia_saves(j: &Jogo, dados: &Path, onde: &str, sem_copia: bool) -> R<()>
     }
     let falha = |e: std::io::Error| format!("Não consegui copiar os seus saves, então nada foi mudado. ({e})");
     let onde = Path::new(onde);
-    let fora = onde.exists() && !PASTAS.iter().any(|p| mesma(onde, &j.pasta.join(p)));
+    let fora = PASTAS.iter().any(|p| !direto(&j.pasta, p)) || onde.exists() && !PASTAS.iter().any(|p| mesma(onde, &j.pasta.join(p)));
     let casa = dados.join(&j.id);
     let guarda = casa.join("saves");
     if fora {
@@ -196,6 +203,9 @@ pub fn volta_saves(j: &Jogo, dados: &Path) -> R<()> {
     let falha = |e: std::io::Error| format!("Não consegui trocar os saves. Feche o jogo e tente de novo. ({e})");
     if copia_feita(dados, &j.id)["arquivos"].as_u64().unwrap_or(0) == 0 {
         return Err("Não há cópia de saves deste jogo.".into());
+    }
+    if PASTAS.iter().any(|p| !direto(&j.pasta, p)) {
+        return Err(DESVIO.into());
     }
     let casa = dados.join(&j.id);
     let trocados: PathBuf = casa.join("saves-trocados").join(agora().to_string());
@@ -253,6 +263,28 @@ mod testes {
     }
 
     #[test]
+    fn saves_atras_de_um_atalho_nao_sao_trocados() {
+        let (j, b) = jogo("saves-atalho");
+        let (fora, save) = (b.join("fora"), j.pasta.join("save"));
+        fs::create_dir_all(&fora).unwrap();
+        fs::write(fora.join("meu.txt"), "meu").unwrap();
+        let liga = || {
+            let mut c = std::process::Command::new("cmd");
+            assert!(c.args(["/c", "mklink", "/J"]).arg(&save).arg(&fora).stdout(std::process::Stdio::null()).status().unwrap().success());
+        };
+        liga();
+        let (d, onde) = (b.join("dados"), save.to_string_lossy().into_owned());
+        assert_eq!(copia_saves(&j, &d, &onde, false).unwrap_err(), FORA);
+        fs::remove_dir(&save).unwrap();
+        fs::create_dir_all(&save).unwrap();
+        fs::write(save.join("file1.rmmzsave"), "a").unwrap();
+        copia_saves(&j, &d, &onde, false).unwrap();
+        fs::remove_dir_all(&save).unwrap();
+        liga();
+        assert!(volta_saves(&j, &d).is_err());
+        assert_eq!(fs::read_dir(&fora).unwrap().count(), 1);
+    }
+    #[test]
     fn pedido_vai_e_volta() {
         let (j, _) = jogo("vaivem");
         let p = Arc::new(Ponte::default());
@@ -277,6 +309,7 @@ mod testes {
         for k in ["", "errada", &chave(&j)[1..]] {
             assert!(p.atende("abc", k, "").is_none(), "{k}");
         }
+        assert!(!p.confere(&j.id, "") && !p.confere("outro", &chave(&j)) && p.confere(&j.id, &chave(&j)));
         assert!(p.atende("outro", &chave(&j), "").is_none(), "a chave so vale para o jogo dela");
         assert!(!p.aberto("abc"));
         let (k, _) = jogo("chave2");

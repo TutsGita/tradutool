@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const WEB = path.join(import.meta.dirname, '..', 'web');
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 const ATALHOS = `
   const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
   const T = window.__TAURI__?.core.invoke, d = t => new Promise(r => setTimeout(r, t));`;

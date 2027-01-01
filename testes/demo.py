@@ -125,7 +125,13 @@ def main():
                 ok(f"{aba} cabe em {largura}", sobra <= 0 and g.evaluate("document.querySelector('main').clientWidth") > 500, sobra)
                 if largura == 1280:
                     foto(aba)
+        g.set_viewport_size({"width": 960, "height": 600})
         g.click(".aba[data-aba=opcoes]")
+        baixos = g.evaluate("""() => [...document.querySelectorAll('#p-opcoes .q, #p-opcoes select')]
+          .filter(x => x.offsetHeight < 34).map(x => x.id)""")
+        ok("botões de Opções inteiros na janela mínima", not baixos, baixos)
+        marca = "document.querySelector('#p-opcoes .marca')"
+        ok("a logo carrega", g.evaluate(f"{marca}.naturalWidth > 0 && {marca}.offsetHeight === 30"))
         ok("mostra a versão", g.inner_text("#versao") == "0.9.0", g.inner_text("#versao"))
         g.click("#licencas")
         ok("botão das licenças responde", "demonstração" in aviso(), aviso())

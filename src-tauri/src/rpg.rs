@@ -288,7 +288,13 @@ fn completos(t: &[(String, usize)]) -> Vec<String> {
 /// Arquivos de idioma do plugin DKTools: chave -> fala.
 fn dktools(p: &Path, pl: &[Value]) -> Option<(BTreeMap<String, String>, Vec<String>)> {
     let q = pl.iter().find(|x| x["name"] == "DKTools_Localization")?;
-    let d = p.join(q["parameters"]["Localization Folder"].as_str().unwrap_or("locales/"));
+    let onde = q["parameters"]["Localization Folder"].as_str().unwrap_or("locales/");
+    let onde = onde.trim_start_matches("./");
+    // caminho de rede ou de fora do jogo faria o Windows ir aonde o autor do jogo mandar
+    if !crate::encaixe::dentro(onde) {
+        return None;
+    }
+    let d = p.join(onde);
     let mut v: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
     for e in fs::read_dir(d).ok()?.flatten().map(|e| e.path()) {
         let n = e.file_stem()?.to_string_lossy().into_owned();
@@ -446,6 +452,19 @@ mod testes {
         }
         assert_eq!(l.nomes, ["Ann"]);
         assert!(!l.falas.iter().any(|x| x.contains("ogg")));
+    }
+    #[test]
+    fn idioma_fora_da_pasta_do_jogo_nao_e_lido() {
+        let fora = std::env::temp_dir().join("tradutool-rpg-longe");
+        fs::create_dir_all(fora.join("en")).unwrap();
+        fs::write(fora.join("en/a.json"), r#"{"k":"Outside text"}"#).unwrap();
+        let cheio = fora.to_string_lossy().replace('\\', "/");
+        for (onde, acha) in [("../../tradutool-rpg-longe", false), (cheio.as_str(), false), ("./locales/", true)] {
+            let js = format!(r#"[{{"name":"DKTools_Localization","status":true,"parameters":{{"Localization Folder":"{onde}"}}}}]"#);
+            let pl: Vec<Value> = serde_json::from_str(&js).unwrap();
+            let p = jogo("fora", "", &[("locales/en/a.json", r#"{"k":"Inside text"}"#)]);
+            assert_eq!(dktools(&p.join("www"), &pl).is_some(), acha, "{onde}");
+        }
     }
     #[test]
     fn arquivo_de_idioma_dktools() {

@@ -677,12 +677,16 @@ fn decodifica(s: &str) -> String {
 }
 /// O jogo aberto pergunta o que fazer. Fica numa linha propria: ele espera alguns segundos por resposta.
 fn atende_editor(app: &AppHandle, mut q: tiny_http::Request, chave: Option<String>) {
+    let id = q.url().trim_start_matches('/').trim_end_matches("/editor").to_string();
+    let Some(k) = chave.filter(|k| app.state::<App>().ponte.confere(&id, k)) else {
+        let _ = q.respond(tiny_http::Response::empty(403));
+        return;
+    };
     let app = app.clone();
     std::thread::spawn(move || {
-        let id = q.url().trim_start_matches('/').trim_end_matches("/editor").to_string();
         let mut corpo = String::new();
         let lido = std::io::Read::take(q.as_reader(), 16 << 20).read_to_string(&mut corpo).is_ok();
-        let r = chave.filter(|_| lido).and_then(|k| app.state::<App>().ponte.atende(&id, &k, &corpo));
+        let r = if lido { app.state::<App>().ponte.atende(&id, &k, &corpo) } else { None };
         let _ = match r {
             Some(t) => q.respond(tiny_http::Response::from_string(t)),
             None => q.respond(tiny_http::Response::empty(403)),
@@ -694,10 +698,13 @@ fn daqui(host: &str) -> bool {
     let (nome, porta) = host.split_once(':').unwrap_or((host, "0"));
     nome == "127.0.0.1" && porta.parse::<u16>().is_ok()
 }
+/// So o jogo fala aqui: pagina aberta no navegador se entrega por um destes cabecalhos.
+fn recusa(cab: impl Fn(&'static str) -> Option<String>) -> bool {
+    cab("Origin").is_some() || cab("Sec-Fetch-Site").is_some() || !daqui(&cab("Host").unwrap_or_default())
+}
 fn atende(app: &AppHandle, q: tiny_http::Request) {
-    // so o jogo fala aqui: pagina de internet aberta no navegador e recusada
     let cab = |n: &'static str| q.headers().iter().find(|h| h.field.equiv(n)).map(|h| h.value.as_str().to_string());
-    if cab("Origin").is_some() || !daqui(&cab("Host").unwrap_or_default()) {
+    if recusa(cab) {
         let _ = q.respond(tiny_http::Response::empty(403));
         return;
     }
@@ -893,6 +900,15 @@ mod testes {
         {
             assert!(!daqui(h), "{h}");
         }
+    }
+    #[test]
+    fn pagina_aberta_no_navegador_e_recusada() {
+        let pede = |h: &[(&'static str, &str)]| recusa(|n| h.iter().find(|x| x.0 == n).map(|x| x.1.to_string()));
+        let casa = ("Host", "127.0.0.1:51733");
+        assert!(!pede(&[casa]));
+        assert!(pede(&[]));
+        assert!(pede(&[casa, ("Origin", "https://exemplo.com")]));
+        assert!(pede(&[casa, ("Sec-Fetch-Site", "cross-site")]), "imagem numa pagina nao manda Origin");
     }
     #[test]
     fn tirar_apaga_so_o_que_e_do_jogo() {

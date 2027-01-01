@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const raiz = path.join(import.meta.dirname, '..'), porta = +(process.argv[2] ?? 9555);
-const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm' };
+const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml' };
 const conf = JSON.parse(await readFile(path.join(raiz, 'src-tauri/tauri.conf.json'), 'utf8'));
 execFileSync('python', ['-I', 'gera-tela.py'], { cwd: raiz });
 

@@ -14,6 +14,11 @@ Escuro, sempre. Inspirada nos temas do Playnite (Harmony e Stardust): lista de j
 - Jogo que só traduz pela tela: "Pela tela" na lista e "Jogar e traduzir" no botão, que vira "Parar de traduzir" enquanto lê.
 - Janela 1200x720, mínima 960x600. Acima de 1500 px de largura, capa e nome crescem.
 
+## Logo
+- "Balão": o T é um balão de fala. Amarelo `#ffc83d`, símbolo `#14110a`. Símbolo em `web/logo.svg`, com o nome em `web/marca.svg`, ícone do Windows em `src-tauri/icons/icon.ico`.
+- No ícone de 24 px ou menos o símbolo é maior dentro do quadrado, para não sumir.
+- Aparece só na tela vazia e em "Sobre". O amarelo é da logo e do anúncio (`fotos/anuncio.jpg`), não dos botões.
+
 ## Arte do topo
 - É a imagem de título do jogo, a foto da janela ou a imagem escolhida, se for larga (600 px ou mais). Ícone e capa em pé viram um fundo desfocado, já pronto na imagem.
 - Arte clara é escurecida (`brilho` em `web/capa.js`). Com a arte toda branca, medido: nome 3,8, resumo 5,5, botões da janela 3,2.

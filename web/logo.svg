@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="58" fill="#ffc83d"/>
+  <path fill="#14110a" transform="translate(128 128) scale(0.86) translate(-128 -132)" d="M58 40H198A32 32 0 0 1 230 72V94A32 32 0 0 1 198 126H168V140C168 184 142 214 98 226C89 228 84 219 91 212C102 200 104 186 104 170V126H58A32 32 0 0 1 26 94V72A32 32 0 0 1 58 40Z"/>
+</svg>
