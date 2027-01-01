@@ -1,0 +1,68 @@
+TRADUTOOL
+
+NÃO PRECISA INSTALAR
+A pasta inteira pode ir para outro lugar ou para um pen drive. Tudo o que o programa guarda fica na pasta "dados", ao lado dele.
+Não deixe em "Arquivos de Programas", porque o Windows não deixa gravar lá.
+
+COMO USAR
+1. Abra TraduTool.exe.
+2. Solte a pasta do jogo na janela. O botão com desenho de pasta adiciona de uma vez a pasta onde ficam todos os jogos.
+3. Clique em "Traduzir e jogar".
+
+Ren'Py e RPG Maker (XP, VX, VX Ace, MV e MZ): traduzem tudo antes de abrir. Depois disso o jogo fica traduzido mesmo com o TraduTool fechado.
+Unity: traduz antes o que acha nos arquivos e o resto enquanto você joga. Deixe o TraduTool aberto.
+Godot: traduz enquanto você joga. Deixe o TraduTool aberto.
+Os outros: traduz pela tela, explicado a seguir.
+
+TRADUÇÃO PELA TELA (Unity compilada, Unreal, GameMaker e outros)
+O TraduTool lê a janela do jogo e põe o português por cima do texto. Não muda nenhum arquivo do jogo.
+1. Solte a pasta do jogo na janela e clique em "Jogar e traduzir".
+2. Jogue em janela ou em tela cheia sem bordas. Em tela cheia exclusiva nada aparece por cima; mude nas opções do jogo.
+3. Deixe o TraduTool aberto. "Parar de traduzir" tira o português da tela sem fechar o jogo.
+4. Com o jogo na frente, a tecla F8 esconde o português para você ver o original. Aperte de novo para voltar.
+O português aparece cerca de 1 segundo depois que a fala termina de aparecer.
+Ele lê só a janela do jogo, nunca o resto da tela, e não grava imagem nenhuma.
+Letra muito enfeitada, e letra fina direto sobre o desenho, saem com erro.
+Jogo em japonês precisa do leitor de japonês do Windows: Configurações, Hora e idioma, Idioma e região, Adicionar um idioma, Japonês.
+Nos jogos que já traduzem por dentro, o ajuste "Ler também a tela" serve para texto que é desenho.
+
+RPG MAKER XP, VX E VX ACE
+Traduz falas, escolhas, itens, magias, descrições e termos do jogo.
+Ficam no original o menu que o autor escreveu dentro do código do jogo e o texto que é desenho. Para eles, ligue o ajuste "Ler também a tela".
+Um save feito antes da tradução pode mostrar o texto antigo até você sair do mapa em que salvou.
+
+EDITAR JOGO NO RPG MAKER MV E MZ (traduzido ou não)
+Muda dinheiro, nível, vida, atributos, itens, variáveis e chaves com o jogo aberto.
+1. Clique em "Editar jogo" e depois em "Abrir o jogo". Se ele já estava aberto, feche e abra de novo.
+2. Comece ou carregue um jogo. Os valores aparecem no TraduTool.
+3. Mude o que quiser. Vale na hora, mas só fica se você salvar dentro do jogo.
+Antes da primeira mudança o programa copia os seus saves. "Voltar a esses saves" devolve a cópia, com o jogo fechado.
+Mudar a variável ou a chave errada pode travar a história.
+
+EDITAR JOGO NA UNITY, NO GODOT E NO RPG MAKER XP, VX E VX ACE (busca de valores)
+1. Abra o jogo e chegue até onde o número aparece: dinheiro, pontos, vida.
+2. Digite esse número no TraduTool, como aparece no jogo, e clique em "Procurar". "10.000" vale dez mil; "12,5" vale doze e meio.
+3. Mude o número no jogo, gastando ou ganhando, digite o novo e procure de novo. Repita até restarem 20 lugares ou menos.
+4. Digite o valor que você quer e clique em "Mudar no jogo". Se o número não mexer na tela, gaste ou ganhe um pouco.
+Salve no jogo antes: mudar o lugar errado pode fechar o jogo. Aqui o programa não copia os seus saves.
+Se não achar uma porcentagem, como o volume 88, procure 0,88: muitos jogos guardam assim.
+Alguns jogos guardam os números disfarçados, e neles a busca não acha.
+
+No botão dos três pontinhos de cada jogo:
+"Traduzir sem abrir" traduz e deixa pronto. Com uma tradução em andamento, dá para pôr outros jogos na fila.
+"Voltar ao original" tira tudo o que o programa pôs no jogo.
+"Tirar da lista" faz isso e apaga também a tradução, as correções, a capa e a cópia dos saves. O jogo e os seus saves ficam.
+Não apague a pasta "_tradutool" dentro do jogo: ela guarda os arquivos originais.
+
+MOD DO REN'PY (URM)
+É um programa de outra pessoa, o 0x52, e não vem junto. Baixe em https://0x52.dev/mods/Universal-Ren-Py-Mod-1000
+Depois ligue o ajuste "Mod do Ren'Py (URM)" e mostre o arquivo que termina em .rpa. Só precisa fazer isso uma vez.
+
+AINDA NÃO FUNCIONA
+Jogo em tela cheia exclusiva. Jogo aberto como administrador pode não deixar o português aparecer.
+
+O Windows pode avisar que o programa é desconhecido, porque ele não tem assinatura paga.
+Nada é enviado para a internet.
+
+LICENÇA
+O TraduTool é um programa livre (GPL 3.0, no arquivo LICENSE), feito por TutsGita. As peças de outras pessoas e as licenças delas estão na pasta "licencas".

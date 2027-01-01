@@ -1,0 +1,17 @@
+# gerado ao compilar e montar
+src-tauri/target/
+src-tauri/gen/
+montado/
+__pycache__/
+
+# grandes demais para o Git: veja no README de onde vem
+recursos/modelos/
+recursos/*.zip
+
+# mod de outra pessoa, que nao pode ser redistribuido
+*.rpa
+
+# do computador de cada um
+dados/
+.env
+*.log
