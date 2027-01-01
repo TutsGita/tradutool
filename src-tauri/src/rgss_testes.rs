@@ -47,10 +47,24 @@ fn c(codigo: i32, p: Vec<N>) -> N {
     O("RPG::EventCommand", vec![("@parameters", L(p)), ("@indent", I(0)), ("@code", I(codigo))])
 }
 fn mapa(l: Vec<N>, e: Edicao) -> Vec<u8> {
-    dados(O("RPG::Map", vec![("@display_name", T("Old Town")), ("@events", L(vec![O("RPG::Event", vec![("@name", T("EV001 door")), ("@list", L(l))])]))]), e)
+    dados(
+        O(
+            "RPG::Map",
+            vec![
+                ("@display_name", T("Old Town")),
+                ("@events", L(vec![O("RPG::Event", vec![("@name", T("EV001 door")), ("@list", L(l))])])),
+            ],
+        ),
+        e,
+    )
 }
 pub fn jogo(e: Edicao, comandos: Vec<N>) -> Vec<Arquivo> {
-    let item = |n, x| O("RPG::Item", vec![("@name", T(n)), ("@icon_name", T("034-Item03 big")), ("@description", T(x)), ("@note", T("<shop: rare thing>"))]);
+    let item = |n, x| {
+        O(
+            "RPG::Item",
+            vec![("@name", T(n)), ("@icon_name", T("034-Item03 big")), ("@description", T(x)), ("@note", T("<shop: rare thing>"))],
+        )
+    };
     let palavras = match e {
         Ace => ("@terms", O("RPG::System::Terms", vec![("@basic", L(vec![T("Level"), T("HP")]))])),
         _ => ("@words", O("RPG::System::Words", vec![("@item", T("Items")), ("@gold", T("Gold coins"))])),
@@ -74,7 +88,11 @@ fn exe() -> PathBuf {
 fn comandos(r: &[(String, Vec<u8>)]) -> Vec<(i32, Vec<String>)> {
     let d = marshal::le(&r.iter().find(|x| x.0.contains("Map001")).unwrap().1).unwrap();
     let l = eventos(&d)[0];
-    lista(&d, &V::Obj(l)).iter().map(|x| comando(&d, x).unwrap()).map(|(c, p)| (c, p.iter().filter_map(|x| texto(&d, x)).map(String::from).collect())).collect()
+    lista(&d, &V::Obj(l))
+        .iter()
+        .map(|x| comando(&d, x).unwrap())
+        .map(|(c, p)| (c, p.iter().filter_map(|x| texto(&d, x)).map(String::from).collect()))
+        .collect()
 }
 fn todos(b: &[u8]) -> Vec<String> {
     let d = marshal::le(b).unwrap();
@@ -95,24 +113,61 @@ fn le_so_o_que_aparece_na_tela() {
     ];
     let l = le(&jogo(Xp, xp), Xp);
     assert_eq!(l.nomes, ["Ann"]);
-    assert_eq!(l.falas, ["Ann", "Small Potion", "Heals a\nlittle.", "Opens a door.", "Old Town", "Yes please", "No way", "Hello,\nfriend.", "Fire", "Items"]);
-    let ace = vec![c(101, vec![T("face file"), I(0), I(0), I(2)]), c(401, vec![T("Hi there.")]), c(105, vec![I(2), T("")]), c(405, vec![T("The end.")]), c(0, vec![])];
+    assert_eq!(
+        l.falas,
+        [
+            "Ann",
+            "Small Potion",
+            "Heals a\nlittle.",
+            "Opens a door.",
+            "Old Town",
+            "Yes please",
+            "No way",
+            "Hello,\nfriend.",
+            "Fire",
+            "Items"
+        ]
+    );
+    let ace = vec![
+        c(101, vec![T("face file"), I(0), I(0), I(2)]),
+        c(401, vec![T("Hi there.")]),
+        c(105, vec![I(2), T("")]),
+        c(405, vec![T("The end.")]),
+        c(0, vec![]),
+    ];
     let l = le(&jogo(Ace, ace), Ace);
     assert!(["Hi there.", "The end.", "Level"].iter().all(|x| l.falas.iter().any(|y| y == x)), "{:?}", l.falas);
     assert!(!l.falas.iter().any(|x| x.contains("face")));
 }
 #[test]
 fn troca_o_texto_e_deixa_o_resto_como_estava() {
-    let t = mapa_textos(&[("Hello,\nfriend.", "Olá,\namigo."), ("No way", "De jeito nenhum"), ("Magic Key", "Chave"), ("Heals a\nlittle.", "Cura um\npouco."), ("Fire", "Fogo"), ("secret comment", "RUIM"), ("My title", "RUIM"), ("Yes please", "Sim")]);
+    let t = mapa_textos(&[
+        ("Hello,\nfriend.", "Olá,\namigo."),
+        ("No way", "De jeito nenhum"),
+        ("Magic Key", "Chave"),
+        ("Heals a\nlittle.", "Cura um\npouco."),
+        ("Fire", "Fogo"),
+        ("secret comment", "RUIM"),
+        ("My title", "RUIM"),
+        ("Yes please", "Sim"),
+    ]);
     for e in [Xp, Vx, Ace] {
         let fala = match e {
             Xp => vec![c(101, vec![T("Hello,")]), c(401, vec![T("friend.")])],
             _ => vec![c(101, vec![T("rosto"), I(0), I(0), I(2)]), c(401, vec![T("Hello,")]), c(401, vec![T("friend.")])],
         };
-        let resto = vec![c(102, vec![L(vec![T("Yes please"), T("No way")]), I(1)]), c(402, vec![I(0), T("Yes please")]), c(108, vec![T("secret comment")]), c(0, vec![])];
+        let resto = vec![
+            c(102, vec![L(vec![T("Yes please"), T("No way")]), I(1)]),
+            c(402, vec![I(0), T("Yes please")]),
+            c(108, vec![T("secret comment")]),
+            c(0, vec![]),
+        ];
         let arqs = jogo(e, fala.into_iter().chain(resto).collect());
         let r = traduz(&exe(), &arqs, e, &t);
-        assert_eq!(r.iter().map(|x| x.0.rsplit('/').next().unwrap().split('.').next().unwrap()).collect::<Vec<_>>(), ["Items", "Map001", "System"]);
+        assert_eq!(
+            r.iter().map(|x| x.0.rsplit('/').next().unwrap().split('.').next().unwrap()).collect::<Vec<_>>(),
+            ["Items", "Map001", "System"]
+        );
         let troca = |x: &String| match x.as_str() {
             "Hello," => "Olá,".into(),
             "friend." => "amigo.".into(),
@@ -239,7 +294,8 @@ fn espaco_no_fim_nao_cria_linha_vazia() {
 #[test]
 fn fala_que_ja_passava_da_caixa_passa_a_caber() {
     const PASSA: &str = "This line the author wrote is just a bit too long here";
-    const SOZINHO: &str = "This one is so long that the game must be breaking the line by itself, because no window in the whole engine is that wide at all";
+    const SOZINHO: &str =
+        "This one is so long that the game must be breaking the line by itself, because no window in the whole engine is that wide at all";
     let linhas = |t: &'static str| {
         let arqs = jogo(Xp, vec![c(101, vec![T(t)]), c(0, vec![])]);
         let pt = format!("{t} mesmo");
@@ -251,7 +307,12 @@ fn fala_que_ja_passava_da_caixa_passa_a_caber() {
 #[test]
 fn linha_centralizada_com_espacos_continua_no_meio() {
     let arqs = jogo(Xp, vec![c(101, vec![T("")]), c(401, vec![T("                    Rest now")]), c(0, vec![])]);
-    let r = comandos(&traduz(&exe(), &arqs, Xp, &mapa_textos(&[("\n                    Rest now", "\n                    Descanse um pouco agora")])));
+    let r = comandos(&traduz(
+        &exe(),
+        &arqs,
+        Xp,
+        &mapa_textos(&[("\n                    Rest now", "\n                    Descanse um pouco agora")]),
+    ));
     let t = &r[1].1[0];
     let sobra = t.len() - t.trim_start().len();
     assert!(sobra > 4 && sobra < 20 && t.ends_with("Descanse um pouco agora"), "{r:?}");

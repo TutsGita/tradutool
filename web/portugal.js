@@ -62,9 +62,12 @@ const APANHAR_ELE = new RegExp(`${INICIO}(a)panh(á)(?=-[ln][oa]s?${FIM})`, 'gi'
 const pegar = (_, a, fim) => (a === 'A' ? 'P' : 'p') + 'eg' + (/^e/i.test(fim) ? 'u' : '') + fim;
 
 const BOTAO = '(?:botão|botões|tecla|teclas|interruptor|gatilho|pedal|campainha|alavanca|enter|play|start|esc|espaço)';
-const SEM_EM = { no: 'o', na: 'a', nos: 'os', nas: 'as', num: 'um', numa: 'uma', neste: 'este', nesta: 'esta', nesse: 'esse', nessa: 'essa' };
+const SEM_EM = {
+  no: 'o', na: 'a', nos: 'os', nas: 'as', num: 'um', numa: 'uma', neste: 'este', nesta: 'esta', nesse: 'esse', nessa: 'essa',
+};
 const CARREGAR = new RegExp(
-  `${INICIO}(c)arreg(?:u(?=e))?(ar|a|e|o|am|em|amos|uei|ei|ou|aram|ando) (em|${Object.keys(SEM_EM).join('|')}) (?=(?:[${LETRA}]+ )?${BOTAO}${FIM})`,
+  `${INICIO}(c)arreg(?:u(?=e))?(ar|a|e|o|am|em|amos|uei|ei|ou|aram|ando) `
+    + `(em|${Object.keys(SEM_EM).join('|')}) (?=(?:[${LETRA}]+ )?${BOTAO}${FIM})`,
   'gi',
 );
 const apertar = (_, c, fim, em) => {

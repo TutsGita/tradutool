@@ -310,8 +310,10 @@ mod testes {
         copia_saves(&j, &d, s.to_str().unwrap(), false).unwrap(); // sem saves ainda: nao vale como copia
         assert!(copia_feita(&d, "abc").is_null());
         fs::write(s.join("file1.rpgsave"), "antes").unwrap();
-        std::thread::scope(|t| for _ in 0..4 {
-            t.spawn(|| copia_saves(&j, &d, s.to_str().unwrap(), false).unwrap());
+        std::thread::scope(|t| {
+            for _ in 0..4 {
+                t.spawn(|| copia_saves(&j, &d, s.to_str().unwrap(), false).unwrap());
+            }
         });
         fs::write(s.join("file1.rpgsave"), "mudado").unwrap();
         fs::write(s.join("file2.rpgsave"), "novo").unwrap();

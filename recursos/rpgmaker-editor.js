@@ -21,7 +21,9 @@
   }
   function nomeia(alvo, texto) {
     var DK = global('DKTools'), s = String(texto || '');
-    try { if (DK && DK.Localization && DK.Localization.getText && s.indexOf('{') >= 0) s = DK.Localization.getText(s); } catch (e) { /* fica o nome cru */ }
+    try {
+      if (DK && DK.Localization && DK.Localization.getText && s.indexOf('{') >= 0) s = DK.Localization.getText(s);
+    } catch (e) { /* fica o nome cru */ }
     alvo.nome = s.replace(/\\[A-Za-z]+(\[[^\]]*\]|<[^>]*>)?|<[^>]*>/g, '').trim();
     var pt = typeof window.TraduTool === 'function' ? window.TraduTool(s) : undefined;
     if (pt !== undefined) alvo.pt = pt;
@@ -84,7 +86,11 @@
   function atributo(a, i, alvo) {
     var posto = 0, vida = a.hp, mana = a.mp, inicio = a.param(i), rumo = alvo > inicio ? 1 : -1;
     function com(bonus) {
-      if (bonus !== posto) { a.addParam(i, bonus - posto); posto = bonus; a.refresh(); }
+      if (bonus !== posto) {
+        a.addParam(i, bonus - posto);
+        posto = bonus;
+        a.refresh();
+      }
       return a.param(i);
     }
     function chegou(v) { return rumo > 0 ? v >= meta : v <= meta; }
@@ -93,8 +99,12 @@
       while (longe < 16777216) {
         var v = com(rumo * longe);
         if (chegou(v)) break;
-        if (longe >= 1024 && v === antes) { meta = v; break; } // parou no limite do jogo
-        antes = v; longe *= 2;
+        if (longe >= 1024 && v === antes) {
+          meta = v;
+          break;
+        } // parou no limite do jogo
+        antes = v;
+        longe *= 2;
       }
       var perto = 0;
       if (meta === inicio) longe = 0;
@@ -106,7 +116,8 @@
       var b = com(rumo * longe), c = com(rumo * perto);
       if (Math.abs(b - alvo) < Math.abs(c - alvo)) com(rumo * longe);
     }
-    a.setHp(Math.min(vida, a.param(0))); a.setMp(Math.min(mana, a.param(1)));
+    a.setHp(Math.min(vida, a.param(0)));
+    a.setMp(Math.min(mana, a.param(1)));
     return a.param(i);
   }
   function personagem(id) {
@@ -115,10 +126,25 @@
     return a;
   }
   var MUDA = {
-    ouro: function (p) { $gameParty.gainGold(numero(p.valor, 0) - $gameParty.gold()); return $gameParty.gold(); },
-    nivel: function (p) { var a = personagem(p.id); a.changeLevel(numero(p.valor, 1), false); return a.level; },
-    vida: function (p) { var a = personagem(p.id); a.setHp(numero(p.valor, 1)); return a.hp; },
-    mana: function (p) { var a = personagem(p.id); a.setMp(numero(p.valor, 0)); return a.mp; },
+    ouro: function (p) {
+      $gameParty.gainGold(numero(p.valor, 0) - $gameParty.gold());
+      return $gameParty.gold();
+    },
+    nivel: function (p) {
+      var a = personagem(p.id);
+      a.changeLevel(numero(p.valor, 1), false);
+      return a.level;
+    },
+    vida: function (p) {
+      var a = personagem(p.id);
+      a.setHp(numero(p.valor, 1));
+      return a.hp;
+    },
+    mana: function (p) {
+      var a = personagem(p.id);
+      a.setMp(numero(p.valor, 0));
+      return a.mp;
+    },
     atributo: function (p) { return atributo(personagem(p.id), p.qual, numero(p.valor, p.qual === 0 ? 1 : 0)); },
     variavel: function (p) {
       var v = $gameVariables.value(p.id);
@@ -126,7 +152,10 @@
       $gameVariables.setValue(p.id, typeof v === 'string' ? String(p.valor) : numero(p.valor, -Infinity));
       return $gameVariables.value(p.id);
     },
-    chave: function (p) { $gameSwitches.setValue(p.id, !!p.valor); return $gameSwitches.value(p.id); }
+    chave: function (p) {
+      $gameSwitches.setValue(p.id, !!p.valor);
+      return $gameSwitches.value(p.id);
+    }
   };
   Object.keys(LISTAS).forEach(function (tipo) {
     MUDA[tipo] = function (p) {
@@ -169,9 +198,17 @@
 
   function conversa(resposta) {
     var liga;
-    try { liga = JSON.parse(fs.readFileSync(LIGA, 'utf8')); } catch (e) { depois(conversa, 3000); return; }
+    try { liga = JSON.parse(fs.readFileSync(LIGA, 'utf8')); } catch (e) {
+      depois(conversa, 3000);
+      return;
+    }
     var corpo = resposta ? JSON.stringify(resposta) : '', acabou = false;
-    function espera() { if (!acabou) { acabou = true; depois(conversa, 2000); } }
+    function espera() {
+      if (!acabou) {
+        acabou = true;
+        depois(conversa, 2000);
+      }
+    }
     var q = http.request({
       host: '127.0.0.1', port: liga.porta, path: '/' + liga.id + '/editor', method: 'POST',
       headers: { 'X-TraduTool-Chave': liga.chave, 'Content-Length': Buffer.byteLength(corpo) }
@@ -180,7 +217,10 @@
       r.setEncoding('utf8');
       r.on('data', function (t) { texto += t; });
       r.on('end', function () {
-        if (r.statusCode !== 200) { espera(); return; }
+        if (r.statusCode !== 200) {
+          espera();
+          return;
+        }
         acabou = true;
         var pedido = null;
         try { pedido = JSON.parse(texto); } catch (e) { /* ninguem pediu nada: so continua ouvindo */ }

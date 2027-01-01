@@ -19,7 +19,9 @@ const ok = (nome, passou, visto = '') => {
   console.log(passou ? 'PASS' : 'FAIL', nome, passou ? '' : JSON.stringify(visto));
 };
 const foto = nome => j.foto(path.join(pasta, nome + '.png'));
-const foco = () => roda(`const a = document.activeElement; return (a.id || a.className) + '|' + (a.ariaLabel || a.innerText || '').slice(0, 40)`);
+const foco = () => roda(
+  `const a = document.activeElement; return (a.id || a.className) + '|' + (a.ariaLabel || a.innerText || '').slice(0, 40)`
+);
 const abre = nome => roda(`qa('.j').find(b => b.innerText.includes(${JSON.stringify(nome)})).click(); await d(700)`);
 const clica = seletor => roda(`const b = q(${JSON.stringify(seletor)}); b.focus(); b.click(); await d(350)`);
 const filtra = v => roda(`const i = q('#lado .filtro'); i.value = '${v}'; i.dispatchEvent(new Event('input'))`);
@@ -28,7 +30,9 @@ const cor = () => roda(`return getComputedStyle(document.documentElement).getPro
 const SEM_ROLAGEM_LATERAL = `return document.documentElement.scrollWidth <= innerWidth
   && qa('section:not([hidden])').every(s => s.scrollWidth <= s.clientWidth)`;
 
-const outro = await roda(`return qa('.j').map(b => b.ariaLabel).find(x => x.endsWith(', Traduzido') && !x.includes(${JSON.stringify(PRONTO)}))?.split(',')[0]`);
+const outro = await roda(
+  `return qa('.j').map(b => b.ariaLabel).find(x => x.endsWith(', Traduzido') && !x.includes(${JSON.stringify(PRONTO)}))?.split(',')[0]`
+);
 await roda(`q('[data-aba=jogos]').click()`);
 
 const PARTES = {
@@ -67,7 +71,11 @@ const PARTES = {
     ok('leu texto da janela do jogo', lido.some(x => x[1].length), lido);
     ok('não pisca: no máximo 12 mudanças em 25 s', lido.length <= 12, lido.length);
     ok('mostra a tradução', await roda(`return !!q('#vivo small') && q('#vivo').innerText.trim().length > 0`));
-    ok('avisa que está lendo', (await roda(`return q('#sobre').textContent`)).startsWith('Lendo a tela'), await roda(`return q('#sobre').textContent`));
+    ok(
+      'avisa que está lendo',
+      (await roda(`return q('#sobre').textContent`)).startsWith('Lendo a tela'),
+      await roda(`return q('#sobre').textContent`)
+    );
     await foto('leitura');
     ok('botão vira Parar de traduzir', await roda(`return q('#vai').innerText.trim()`) === 'Parar de traduzir');
     await clica('#vai');
@@ -88,7 +96,10 @@ const PARTES = {
     await abre(PRONTO);
     await clica('[data-acao=falas]');
     await abre(outro);
-    ok('trocar de jogo mostra as falas dele', await roda(`return !q('#p-falas').hidden && q('#falas-de').textContent.includes(${JSON.stringify(outro)})`));
+    ok(
+      'trocar de jogo mostra as falas dele',
+      await roda(`return !q('#p-falas').hidden && q('#falas-de').textContent.includes(${JSON.stringify(outro)})`)
+    );
     await roda(`q('#busca').focus()`);
     await tecla('Escape', 27);
     ok('Esc no campo de busca não sai', await roda(`return !q('#p-falas').hidden`));
@@ -97,7 +108,10 @@ const PARTES = {
     await roda(`const b = q('#busca'); b.value = 'zzzz'; b.dispatchEvent(new Event('input')); await d(500)`);
     ok('busca não apaga o que foi digitado', await roda(`return q('#achados textarea')?.value === 'Teste da prova'`));
     await abre(PRONTO);
-    ok('avisa antes de perder a correção', await roda(`return q('#aviso').innerText.includes('não foi salva') && q('#achados textarea').value === 'Teste da prova'`));
+    ok(
+      'avisa antes de perder a correção',
+      await roda(`return q('#aviso').innerText.includes('não foi salva') && q('#achados textarea').value === 'Teste da prova'`)
+    );
     await roda(`q('#aviso>button:last-child').click()`);
     await digita('window.antes + " "');
     await clica('#achados .par button');
@@ -125,7 +139,10 @@ const PARTES = {
     ok('outro jogo não mostra o andamento', await roda(`return q('#anda').hidden && q('#vai').disabled`));
     await abre(RPG);
     await roda(`q('#para').click(); while (!q('#anda').hidden) await d(50)`);
-    ok('parado: Jogar como está', await roda(`const b = q('[data-acao=jogar]'); return !b.hidden && b.textContent.trim() === 'Jogar como está'`));
+    ok(
+      'parado: Jogar como está',
+      await roda(`const b = q('[data-acao=jogar]'); return !b.hidden && b.textContent.trim() === 'Jogar como está'`)
+    );
   },
   async tamanhos() {
     await tamanho(960, 600);
@@ -134,7 +151,10 @@ const PARTES = {
     for (const l of [960, 1200]) { // jogo novo, sem o botão "Jogar como está"
       await tamanho(l, l === 960 ? 600 : 720);
       await abre(NOVO);
-      ok(l + ' px: com Editar jogo ainda numa linha só', await roda(`return new Set(qa('#acts button:not([hidden])').map(b => b.offsetTop)).size === 1`));
+      ok(
+        l + ' px: com Editar jogo ainda numa linha só',
+        await roda(`return new Set(qa('#acts button:not([hidden])').map(b => b.offsetTop)).size === 1`)
+      );
     }
     await tamanho(960, 600);
     await abre(RPG);
@@ -164,7 +184,10 @@ const PARTES = {
     await clica('[data-acao=editar]');
     ok('página do editor no lugar da do jogo', await roda(`return !q('#p-editor').hidden && q('#p-jogos').hidden && qa('.j').length > 0`));
     await roda('await d(700)');
-    ok('fechado: diz o que fazer', await roda(`return !q('#ed-abre').hidden && q('#ed-estado').textContent.includes('fechado') && q('#ed-cx').hidden`));
+    ok(
+      'fechado: diz o que fazer',
+      await roda(`return !q('#ed-abre').hidden && q('#ed-estado').textContent.includes('fechado') && q('#ed-cx').hidden`)
+    );
     if (!process.env.PORTA_JOGO) return clica('#ed-sai');
     await provaEditor(nome, process.env.PORTA_JOGO);
   },
@@ -265,8 +288,17 @@ async function provaEditor(nome, porta) {
   await espera(6000);
   await foto('editor-valores');
   ok('mudou no jogo aberto', JSON.stringify(await agora()) === JSON.stringify(quero), await agora());
-  ok('cópia dos saves feita', await roda(`return /Cópia dos|Antes da/.test(q('#ed-copia').textContent)`), await roda(`return q('#ed-copia').textContent`));
-  ok('salvou', await g.roda('$gameSystem.onBeforeSave(); return String(await DataManager.saveGame(1))') === (await g.roda('return Utils.RPGMAKER_NAME') === 'MV' ? 'true' : '0'));
+  ok(
+    'cópia dos saves feita',
+    await roda(`return /Cópia dos|Antes da/.test(q('#ed-copia').textContent)`),
+    await roda(`return q('#ed-copia').textContent`)
+  );
+  ok(
+    'salvou',
+    await g.roda(
+      '$gameSystem.onBeforeSave(); return String(await DataManager.saveGame(1))'
+    ) === (await g.roda('return Utils.RPGMAKER_NAME') === 'MV' ? 'true' : '0')
+  );
 
   const fechaJogo = async () => {
     g.roda('nw.App.quit()');
@@ -285,7 +317,10 @@ async function provaEditor(nome, porta) {
   await fechaJogo();
   await clica('#ed-sai');
   await clica('[data-acao=restaurar]');
-  ok('voltou ao original', await roda(`return (await T('comeco')).jogos.find(x => x.nome.includes('${nome.replaceAll(' ', '')}')).editor === false`));
+  ok(
+    'voltou ao original',
+    await roda(`return (await T('comeco')).jogos.find(x => x.nome.includes('${nome.replaceAll(' ', '')}')).editor === false`)
+  );
 }
 
 for (const nome of pedidas ? pedidas.split(',') : ['lista', 'menu', 'falas', 'dicionario', 'traduz', 'tamanhos']) await PARTES[nome]();

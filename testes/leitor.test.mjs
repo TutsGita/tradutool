@@ -10,8 +10,16 @@ function monta({ motivo = 'x', t = {}, aoLigar } = {}) {
     if (c === 'textos') return { t: a.id === 'a' ? { ...guardadas } : {}, nomes: {} };
     if (c === 'guardar' && a.id === 'a') Object.assign(guardadas, Object.fromEntries(a.pares));
   };
-  const traduz = async l => { traduzidas.push(...l); return new Map(l.map(x => [x, x === 'Nova York' ? x : 'PT ' + x])); };
-  const le = leitor({ chama, traduz, jogo: () => ({ motivo, de: 'auto' }), nomes: async () => ({}), viu: (id, p) => vistas.push(...p), avisa: e => { throw e; }, pinta() {} });
+  const traduz = async l => {
+    traduzidas.push(...l);
+    return new Map(l.map(x => [x, x === 'Nova York' ? x : 'PT ' + x]));
+  };
+  const le = leitor({ chama, traduz, jogo: () => ({
+    motivo,
+    de: 'auto'
+  }), nomes: async () => ({}), viu: (id, p) => vistas.push(...p), avisa: e => {
+    throw e;
+  }, pinta() {} });
   const mostrados = () => pedidos.filter(p => p[0] === 'tela_mostra').map(p => p[1].blocos.map(b => b.t));
   return { le, pedidos, traduzidas, vistas, guardadas, mostrados };
 }
@@ -74,7 +82,10 @@ test('trocar de jogo no meio da tradução não mistura as falas', async () => {
 test('fala que ainda está sendo traduzida não é pedida outra vez', async () => {
   const m = monta();
   await m.le.liga('a');
-  await Promise.all([m.le.recebe(lida(fala('The first line is here.'))), m.le.recebe(lida(fala('The first line is here.'), fala('Another one', 200)))]);
+  await Promise.all([
+    m.le.recebe(lida(fala('The first line is here.'))),
+    m.le.recebe(lida(fala('The first line is here.'), fala('Another one', 200)))
+  ]);
   assert.deepEqual(m.traduzidas, ['The first line is here.', 'Another one']);
   assert.deepEqual(m.mostrados().at(-1).sort(), ['PT Another one', 'PT The first line is here.']);
 });

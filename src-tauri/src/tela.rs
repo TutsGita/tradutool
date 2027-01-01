@@ -1,10 +1,27 @@
 //! Traducao pela tela: fotografa so a janela do jogo, le o texto com o leitor do Windows e avisa a tela principal.
 //! Nada entra no jogo e nenhuma imagem vai para o disco. Quem traduz e o motor.js; quem desenha por cima e a camada.rs.
-use crate::{camada::{Bloco, Camada}, jogo::Jogo};
+use crate::{
+    camada::{Bloco, Camada},
+    jogo::Jogo,
+};
 use serde::Serialize;
 use std::collections::{hash_map::DefaultHasher, HashMap, HashSet};
-use std::{hash::{Hash, Hasher}, path::Path, sync::{atomic::{AtomicU64, Ordering::SeqCst}, Arc, Mutex}, time::{Duration, Instant}};
-use windows::{core::HSTRING, Globalization::Language, Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap}, Media::Ocr::OcrEngine, Storage::Streams::DataWriter};
+use std::{
+    hash::{Hash, Hasher},
+    path::Path,
+    sync::{
+        atomic::{AtomicU64, Ordering::SeqCst},
+        Arc, Mutex,
+    },
+    time::{Duration, Instant},
+};
+use windows::{
+    core::HSTRING,
+    Globalization::Language,
+    Graphics::Imaging::{BitmapPixelFormat, SoftwareBitmap},
+    Media::Ocr::OcrEngine,
+    Storage::Streams::DataWriter,
+};
 
 type H = isize;
 type R<T> = Result<T, String>;
@@ -17,7 +34,15 @@ const MODERNA: u32 = 3; // so a area do jogo, mesmo desenhada pela placa de vide
 
 #[repr(C)]
 #[derive(Default)]
-struct Cab { tam: u32, l: i32, a: i32, planos: u16, bits: u16, resto: [u32; 6], cor: u32 }
+struct Cab {
+    tam: u32,
+    l: i32,
+    a: i32,
+    planos: u16,
+    bits: u16,
+    resto: [u32; 6],
+    cor: u32,
+}
 #[link(name = "user32")]
 extern "system" {
     fn EnumWindows(f: extern "system" fn(H, isize) -> i32, p: isize) -> i32;
@@ -50,7 +75,18 @@ extern "system" {
     fn Process32NextW(h: H, e: *mut Processo) -> i32;
 }
 #[repr(C)]
-struct Processo { tam: u32, uso: u32, id: u32, monte: usize, modulo: u32, fios: u32, pai: u32, base: i32, f: u32, nome: [u16; 260] }
+struct Processo {
+    tam: u32,
+    uso: u32,
+    id: u32,
+    monte: usize,
+    modulo: u32,
+    fios: u32,
+    pai: u32,
+    base: i32,
+    f: u32,
+    nome: [u16; 260],
+}
 #[link(name = "shell32")]
 extern "system" {
     fn SHQueryUserNotificationState(s: *mut i32) -> i32;
@@ -58,7 +94,13 @@ extern "system" {
 
 /// Onde o jogo desenha: a janela e a parte dela que e o jogo (no RPG Maker a barra de titulo e desenhada dentro).
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Alvo { pub janela: H, pub x: i32, pub y: i32, pub l: i32, pub a: i32 }
+pub struct Alvo {
+    pub janela: H,
+    pub x: i32,
+    pub y: i32,
+    pub l: i32,
+    pub a: i32,
+}
 
 /// O executavel de um processo, em minusculas. Do proprio TraduTool, nada.
 fn caminho(p: u32) -> Option<String> {
@@ -97,12 +139,19 @@ fn processos() -> Vec<(u32, u32, String)> {
     v
 }
 /// Diz quais processos sao do jogo. Muitos jogos abrem por um programa e rodam em outro, guardado na mesma pasta.
-pub struct Dono { exes: Vec<String>, pastas: Vec<String>, solta: bool, familia: HashSet<u32> }
+pub struct Dono {
+    exes: Vec<String>,
+    pastas: Vec<String>,
+    solta: bool,
+    familia: HashSet<u32>,
+}
 impl Dono {
     pub fn novo(j: &Jogo) -> Dono {
         // a pasta escolhida pode ser um atalho para outro disco: o Windows devolve o caminho verdadeiro
         let formas = |p: &Path| {
-            let limpo = |p: &Path| p.to_string_lossy().to_lowercase().replace('/', "\\").trim_start_matches(r"\\?\").trim_end_matches('\\').to_string();
+            let limpo = |p: &Path| {
+                p.to_string_lossy().to_lowercase().replace('/', "\\").trim_start_matches(r"\\?\").trim_end_matches('\\').to_string()
+            };
             let mut v = vec![limpo(p)];
             v.extend(p.canonicalize().ok().map(|r| limpo(&r)).filter(|r| *r != v[0]));
             v
@@ -130,7 +179,8 @@ impl Dono {
         }
     }
     fn e_dele(&self, id: u32, caminho: &str) -> bool {
-        self.exes.iter().any(|e| e == caminho) || self.pastas.iter().any(|p| caminho.starts_with(p)) && (!self.solta || self.familia.contains(&id))
+        self.exes.iter().any(|e| e == caminho)
+            || self.pastas.iter().any(|p| caminho.starts_with(p)) && (!self.solta || self.familia.contains(&id))
     }
 }
 /// Pasta que nao e so de um jogo: a raiz do disco, a do usuario, Downloads, Area de Trabalho.
@@ -214,9 +264,15 @@ fn lisa(v: &[u8]) -> bool {
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
-pub struct Linha { pub r: [i32; 4], pub t: String }
+pub struct Linha {
+    pub r: [i32; 4],
+    pub t: String,
+}
 
-struct Palavra { q: [f32; 4], t: String }
+struct Palavra {
+    q: [f32; 4],
+    t: String,
+}
 /// O leitor cola numa linha so os botoes que estao lado a lado ("SAVE   LOAD"): separa onde o vao e grande.
 fn separa(ps: Vec<Palavra>) -> Vec<Linha> {
     let alto = ps.iter().map(|p| p.q[3] - p.q[1]).fold(0.0, f32::max);
@@ -230,7 +286,9 @@ fn separa(ps: Vec<Palavra>) -> Vec<Linha> {
             _ => v.push((vec![p.t], p.q)),
         }
     }
-    v.into_iter().map(|(t, q)| Linha { t: t.join(" "), r: [q[0] as i32, q[1] as i32, (q[2] - q[0]).ceil() as i32, (q[3] - q[1]).ceil() as i32] }).collect()
+    v.into_iter()
+        .map(|(t, q)| Linha { t: t.join(" "), r: [q[0] as i32, q[1] as i32, (q[2] - q[0]).ceil() as i32, (q[3] - q[1]).ceil() as i32] })
+        .collect()
 }
 /// Muda o tamanho da imagem para n/d do original.
 fn escala(v: &[u8], l: usize, a: usize, n: usize, d: usize) -> (usize, usize, Vec<u8>) {
@@ -244,7 +302,9 @@ fn escala(v: &[u8], l: usize, a: usize, n: usize, d: usize) -> (usize, usize, Ve
             let (x1, n) = ((x0 + 1).min(l - 1), n as u32);
             for c in 0..4 {
                 let g = |x: usize, y: usize| v[(y * l + x) * 4 + c] as u32;
-                r.push((((g(x0, y0) * (n - tx) + g(x1, y0) * tx) * (n - ty) + (g(x0, y1) * (n - tx) + g(x1, y1) * tx) * ty) / (n * n)) as u8);
+                r.push(
+                    (((g(x0, y0) * (n - tx) + g(x1, y0) * tx) * (n - ty) + (g(x0, y1) * (n - tx) + g(x1, y1) * tx) * ty) / (n * n)) as u8,
+                );
             }
         }
     }
@@ -253,15 +313,23 @@ fn escala(v: &[u8], l: usize, a: usize, n: usize, d: usize) -> (usize, usize, Ve
 
 const LATINAS: [&str; 8] = ["en", "pt", "es", "fr", "de", "it", "nl", "pl"];
 /// Leitores instalados no Windows: um de letra latina, que serve para ingles e espanhol, e o de japones, se houver.
-struct Leitores { latino: Option<OcrEngine>, japones: Option<OcrEngine> }
+struct Leitores {
+    latino: Option<OcrEngine>,
+    japones: Option<OcrEngine>,
+}
 fn instalados() -> Vec<String> {
-    OcrEngine::AvailableRecognizerLanguages().map(|v| v.into_iter().filter_map(|l| l.LanguageTag().ok()).map(|t| t.to_string()).collect()).unwrap_or_default()
+    OcrEngine::AvailableRecognizerLanguages()
+        .map(|v| v.into_iter().filter_map(|l| l.LanguageTag().ok()).map(|t| t.to_string()).collect())
+        .unwrap_or_default()
 }
 impl Leitores {
     fn abre() -> Self {
         let v = instalados();
         let abre = |t: &String| OcrEngine::TryCreateFromLanguage(&Language::CreateLanguage(&HSTRING::from(t.as_str())).ok()?).ok();
-        Self { latino: LATINAS.iter().find_map(|p| v.iter().find(|t| t.starts_with(p))).and_then(abre), japones: v.iter().find(|t| t.starts_with("ja")).and_then(abre) }
+        Self {
+            latino: LATINAS.iter().find_map(|p| v.iter().find(|t| t.starts_with(p))).and_then(abre),
+            japones: v.iter().find(|t| t.starts_with("ja")).and_then(abre),
+        }
     }
 }
 fn passa(e: &OcrEngine, v: &[u8], l: usize, a: usize) -> windows::core::Result<(f64, Vec<Vec<Palavra>>)> {
@@ -286,7 +354,12 @@ fn le(e: &OcrEngine, v: &[u8], l: usize, a: usize, y0: usize, pequena: bool) -> 
     let tamanhos = if pequena { [(2, 1), (3, 2)] } else { [(1, 1), (3, 4)] }; // letra miuda precisa de aumento
     for (n, d) in tamanhos {
         let maior;
-        let (nl, na, w) = if n == d { (l, a, v) } else { maior = escala(v, l, a, n, d); (maior.0, maior.1, &maior.2[..]) };
+        let (nl, na, w) = if n == d {
+            (l, a, v)
+        } else {
+            maior = escala(v, l, a, n, d);
+            (maior.0, maior.1, &maior.2[..])
+        };
         let Ok((torto, mut ls)) = passa(e, w, nl, na) else { return vec![] };
         if torto > TORTO {
             continue;
@@ -322,7 +395,9 @@ fn une(listas: impl IntoIterator<Item = Linha>) -> Vec<Linha> {
     }
     o
 }
-fn e_ja(c: char) -> bool { matches!(c, '\u{3040}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}') }
+fn e_ja(c: char) -> bool {
+    matches!(c, '\u{3040}'..='\u{30ff}' | '\u{4e00}'..='\u{9fff}')
+}
 /// O leitor de japones le ingles como lixo com um kana no meio: so vale a linha que e quase toda japonesa.
 fn japonesa(t: &str) -> bool {
     let (ja, todas) = (t.chars().filter(|c| e_ja(*c)).count(), t.chars().filter(|c| c.is_alphanumeric()).count());
@@ -335,7 +410,11 @@ fn quer_japones(de: &str, leituras: u32, viu: u32) -> bool {
 }
 /// Guarda o que cada faixa tinha: faixa igual nao e lida de novo.
 #[derive(Default)]
-struct Memoria { faixa: [Option<(u64, Vec<Linha>, Vec<Linha>)>; FAIXAS], leituras: u32, viu_ja: u32 }
+struct Memoria {
+    faixa: [Option<(u64, Vec<Linha>, Vec<Linha>)>; FAIXAS],
+    leituras: u32,
+    viu_ja: u32,
+}
 impl Memoria {
     /// `de`: auto, en, es ou ja.
     fn le(&mut self, ls: &Leitores, v: &[u8], l: usize, a: usize, de: &str) -> Vec<Linha> {
@@ -366,7 +445,10 @@ impl Memoria {
 fn amostra(v: &[u8], l: usize, a: usize, r: &[i32; 4]) -> Vec<u8> {
     const N: (usize, usize) = (48, 10);
     let em = |ini: i32, tam: i32, i: usize, n: usize, fim: usize| (ini.max(0) as usize + tam.max(1) as usize * i / n).min(fim - 1);
-    (0..N.1).flat_map(|j| (0..N.0).map(move |i| (em(r[0], r[2], i, N.0, l), em(r[1], r[3], j, N.1, a)))).map(|(x, y)| v[(y * l + x) * 4 + 1]).collect()
+    (0..N.1)
+        .flat_map(|j| (0..N.0).map(move |i| (em(r[0], r[2], i, N.0, l), em(r[1], r[3], j, N.1, a))))
+        .map(|(x, y)| v[(y * l + x) * 4 + 1])
+        .collect()
 }
 /// O quanto mudou e comparado com o contraste do proprio texto: letra que escureceu no fundo preto muda pouco, mas muda tudo.
 fn continua(a: &[u8], b: &[u8]) -> bool {
@@ -408,7 +490,10 @@ fn mesma(a: &Linha, b: &Linha) -> bool {
 }
 /// So passa adiante a linha vista em duas leituras seguidas: a fala que ainda esta aparecendo e o lixo do cenario mudam toda hora.
 #[derive(Default)]
-struct Firme { antes: Vec<Linha>, mostra: Vec<(Linha, Vec<u8>)> }
+struct Firme {
+    antes: Vec<Linha>,
+    mostra: Vec<(Linha, Vec<u8>)>,
+}
 impl Firme {
     /// Devolve as linhas firmes, se mudaram desde a ultima vez. `olha` da a amostra da imagem de agora num lugar.
     fn passa(&mut self, agora: Vec<Linha>, parada: bool, olha: impl Fn(&[i32; 4]) -> Vec<u8>) -> Option<Vec<Linha>> {
@@ -439,17 +524,32 @@ impl Firme {
 #[serde(tag = "tipo", rename_all = "lowercase")]
 pub enum Aviso {
     /// esperando, lendo, minimizado, cega (o Windows nao entrega a imagem), cheia (tela cheia exclusiva) ou fim
-    Estado { id: String, estado: &'static str },
-    Linhas { id: String, vez: u64, largura: i32, linhas: Vec<Linha> },
+    Estado {
+        id: String,
+        estado: &'static str,
+    },
+    Linhas {
+        id: String,
+        vez: u64,
+        largura: i32,
+        linhas: Vec<Linha>,
+    },
 }
 #[derive(Default)]
-pub struct Leitura { ligando: Mutex<()>, vez: Arc<AtomicU64>, camada: Mutex<Option<Camada>>, de: Arc<Mutex<String>> }
+pub struct Leitura {
+    ligando: Mutex<()>,
+    vez: Arc<AtomicU64>,
+    camada: Mutex<Option<Camada>>,
+    de: Arc<Mutex<String>>,
+}
 impl Leitura {
     pub fn para(&self) {
         self.vez.fetch_add(1, SeqCst);
         *self.camada.lock().unwrap() = None;
     }
-    pub fn lingua(&self, de: &str) { *self.de.lock().unwrap() = de.into(); }
+    pub fn lingua(&self, de: &str) {
+        *self.de.lock().unwrap() = de.into();
+    }
     pub fn mostra(&self, vez: u64, blocos: Vec<Bloco>) {
         if vez == self.vez.load(SeqCst) {
             if let Some(c) = &*self.camada.lock().unwrap() {
@@ -464,10 +564,15 @@ impl Leitura {
         *self.camada.lock().unwrap() = None;
         let leitores = Leitores::abre();
         if leitores.latino.is_none() && leitores.japones.is_none() {
-            return Err("O Windows deste PC não tem um leitor de texto instalado. Em Configurações, Hora e idioma, Idioma e região, adicione o idioma Inglês.".into());
+            return Err("O Windows deste PC não tem um leitor de texto instalado. \
+                 Em Configurações, Hora e idioma, Idioma e região, adicione o idioma Inglês."
+                .into());
         }
         if j.de == "ja" && leitores.japones.is_none() {
-            return Err("O Windows deste PC ainda não lê japonês. Em Configurações, Hora e idioma, Idioma e região, adicione o idioma Japonês.".into());
+            return Err(
+                "O Windows deste PC ainda não lê japonês. Em Configurações, Hora e idioma, Idioma e região, adicione o idioma Japonês."
+                    .into(),
+            );
         }
         self.lingua(&j.de);
         let camada = Camada::abre();
@@ -483,7 +588,9 @@ impl Leitura {
         std::thread::spawn(move || {
             let estou = || vez.load(SeqCst) == minha;
             let diz = |estado| {
-                if estou() { conta(Aviso::Estado { id: id.clone(), estado }); }
+                if estou() {
+                    conta(Aviso::Estado { id: id.clone(), estado });
+                }
             };
             let (mut mem, mut firme, mut quadro, mut estado) = (Memoria::default(), Firme::default(), 0u64, "");
             let (inicio, mut visto, mut lisas, mut tamanho) = (Instant::now(), None::<Instant>, 0, (0, 0));
@@ -507,7 +614,9 @@ impl Leitura {
                     break;
                 }
                 let Some((t, false)) = achou else {
-                    if achou.is_some() { visto = Some(Instant::now()); }
+                    if achou.is_some() {
+                        visto = Some(Instant::now());
+                    }
                     *alvo.lock().unwrap() = None;
                     std::thread::sleep(Duration::from_millis(300));
                     continue;
@@ -552,14 +661,32 @@ fn exclusiva() -> bool {
 #[cfg(test)]
 mod testes {
     use super::*;
-    fn li(x: i32, y: i32, l: i32, t: &str) -> Linha { Linha { r: [x, y, l, 30], t: t.into() } }
-    fn dono(motor: &str, pasta: &str, exe: &str) -> Dono { Dono::novo(&Jogo { motor: motor.into(), pasta: pasta.into(), exe: exe.into(), ..Default::default() }) }
+    fn li(x: i32, y: i32, l: i32, t: &str) -> Linha {
+        Linha { r: [x, y, l, 30], t: t.into() }
+    }
+    fn dono(motor: &str, pasta: &str, exe: &str) -> Dono {
+        Dono::novo(&Jogo { motor: motor.into(), pasta: pasta.into(), exe: exe.into(), ..Default::default() })
+    }
     #[test]
     fn outro_programa_da_mesma_pasta_nao_e_o_jogo() {
         let mut d = dono("outro", r"Z:\Baixados", r"Z:\Baixados\Jogo.exe");
         let p = |id, pai, n: &str| (id, pai, n.to_string());
-        let onde = |id| match id { 10 => Some(r"z:\baixados\jogo.exe".to_string()), 30 => Some(r"z:\outra\jogo.exe".to_string()), _ => None };
-        d.parentes(&[p(1, 0, "explorer.exe"), p(10, 1, "jogo.exe"), p(11, 10, "jogo-win64.exe"), p(20, 1, "banco.exe"), p(30, 1, "jogo.exe"), p(31, 30, "filho.exe")], onde);
+        let onde = |id| match id {
+            10 => Some(r"z:\baixados\jogo.exe".to_string()),
+            30 => Some(r"z:\outra\jogo.exe".to_string()),
+            _ => None,
+        };
+        d.parentes(
+            &[
+                p(1, 0, "explorer.exe"),
+                p(10, 1, "jogo.exe"),
+                p(11, 10, "jogo-win64.exe"),
+                p(20, 1, "banco.exe"),
+                p(30, 1, "jogo.exe"),
+                p(31, 30, "filho.exe"),
+            ],
+            onde,
+        );
         assert!(d.e_dele(10, r"z:\baixados\jogo.exe"));
         assert!(d.e_dele(11, r"z:\baixados\bin\jogo-win64.exe"), "o que o jogo abriu");
         assert!(!d.e_dele(20, r"z:\baixados\banco.exe"));
@@ -678,7 +805,11 @@ mod testes {
     #[test]
     fn recorte_tira_a_barra_do_titulo() {
         let mut v = vec![];
-        for y in 0..6u8 { for x in 0..5u8 { v.extend([x, y, 0, 255]); } }
+        for y in 0..6u8 {
+            for x in 0..5u8 {
+                v.extend([x, y, 0, 255]);
+            }
+        }
         let r = recorta(&v, 5, &Alvo { janela: 0, x: 1, y: 2, l: 4, a: 4 });
         assert_eq!((r.len(), &r[..4]), (64, &[1, 2, 0, 255][..]));
     }
@@ -690,5 +821,7 @@ mod testes {
         assert!(!lisa(&v));
     }
     #[test]
-    fn sem_jogo_aberto_nao_acha_janela() { assert!(acha(&mut dono("outro", "C:/pasta/que/nao/existe", "C:/pasta/que/nao/existe/a.exe")).is_none()); }
+    fn sem_jogo_aberto_nao_acha_janela() {
+        assert!(acha(&mut dono("outro", "C:/pasta/que/nao/existe", "C:/pasta/que/nao/existe/a.exe")).is_none());
+    }
 }

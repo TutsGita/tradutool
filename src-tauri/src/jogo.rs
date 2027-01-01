@@ -1,6 +1,10 @@
 //! Reconhece de que motor e o jogo e onde fica o que importa.
 use serde::{Deserialize, Serialize};
-use std::{fs, io::Read, path::{Path, PathBuf}};
+use std::{
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 #[derive(Serialize, Deserialize, Clone, Default)]
 #[serde(default)]
@@ -30,13 +34,29 @@ pub struct Jogo {
 
 pub fn id_de(p: &Path) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
-    for b in p.to_string_lossy().to_lowercase().bytes() { h = (h ^ b as u64).wrapping_mul(0x100000001b3); }
+    for b in p.to_string_lossy().to_lowercase().bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x100000001b3);
+    }
     format!("{h:016x}")
 }
-fn itens(p: &Path) -> Vec<PathBuf> { let mut v: Vec<_> = fs::read_dir(p).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default(); v.sort(); v }
-fn ext(p: &Path, e: &str) -> bool { p.extension().is_some_and(|x| x.eq_ignore_ascii_case(e)) }
-fn radical(p: &Path) -> String { p.file_stem().unwrap_or_default().to_string_lossy().into_owned() }
-fn inicio(p: &Path, n: u64) -> Vec<u8> { let mut v = vec![]; if let Ok(f) = fs::File::open(p) { let _ = f.take(n).read_to_end(&mut v); } v }
+fn itens(p: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<_> = fs::read_dir(p).map(|d| d.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+    v.sort();
+    v
+}
+fn ext(p: &Path, e: &str) -> bool {
+    p.extension().is_some_and(|x| x.eq_ignore_ascii_case(e))
+}
+fn radical(p: &Path) -> String {
+    p.file_stem().unwrap_or_default().to_string_lossy().into_owned()
+}
+fn inicio(p: &Path, n: u64) -> Vec<u8> {
+    let mut v = vec![];
+    if let Ok(f) = fs::File::open(p) {
+        let _ = f.take(n).read_to_end(&mut v);
+    }
+    v
+}
 
 /// x86 (false) ou x64 (true), lido do cabecalho do executavel.
 pub fn x64(exe: &Path) -> bool {
@@ -49,14 +69,18 @@ fn versao_unity(dados: &Path) -> String {
         let b = inicio(&dados.join(a), 200);
         for i in 0..b.len() {
             let f: String = b[i..].iter().take_while(|c| c.is_ascii_alphanumeric() || **c == b'.').map(|c| *c as char).collect();
-            if f.matches('.').count() == 2 && f.len() > 5 && f.starts_with(|c: char| c.is_ascii_digit()) { return f; }
+            if f.matches('.').count() == 2 && f.len() > 5 && f.starts_with(|c: char| c.is_ascii_digit()) {
+                return f;
+            }
         }
     }
     String::new()
 }
 fn pck(p: &Path) -> Option<(u32, String)> {
     let b = inicio(p, 20);
-    if b.len() < 20 || b[..4] != *b"GDPC" { return None; }
+    if b.len() < 20 || b[..4] != *b"GDPC" {
+        return None;
+    }
     let n = |i: usize| u32::from_le_bytes(b[i..i + 4].try_into().unwrap());
     Some((n(8), format!("{}.{}.{}", n(8), n(12), n(16))))
 }
@@ -68,17 +92,32 @@ fn olha(p: &Path) -> Option<Jogo> {
     if p.join("renpy").is_dir() && p.join("game").is_dir() {
         j.motor = "renpy".into();
         j.exe = exes.iter().find(|e| e.with_extension("py").exists()).or(exes.first())?.clone();
-        j.versao = fs::read_to_string(p.join("game/script_version.txt")).unwrap_or_default().trim_matches(|c| "() \n\r".contains(c)).replace(", ", ".");
+        j.versao = fs::read_to_string(p.join("game/script_version.txt"))
+            .unwrap_or_default()
+            .trim_matches(|c| "() \n\r".contains(c))
+            .replace(", ", ".");
     } else if let Some(e) = exes.iter().find(|e| p.join(format!("{}_Data", radical(e))).is_dir()) {
         let d = p.join(format!("{}_Data", radical(e)));
-        j.motor = "unity".into(); j.versao = versao_unity(&d); j.exe = e.clone();
-        if p.join("GameAssembly.dll").exists() || d.join("il2cpp_data").is_dir() || !d.join("Managed").is_dir() { j.motivo = Some(SO_TELA.into()); }
+        j.motor = "unity".into();
+        j.versao = versao_unity(&d);
+        j.exe = e.clone();
+        if p.join("GameAssembly.dll").exists() || d.join("il2cpp_data").is_dir() || !d.join("Managed").is_dir() {
+            j.motivo = Some(SO_TELA.into());
+        }
     } else if let Some((e, (m, ver))) = exes.iter().find_map(|e| pck(&e.with_extension("pck")).map(|x| (e, x))) {
-        j.motor = format!("godot{m}"); j.versao = ver; j.exe = e.clone();
-        if !(3..=4).contains(&m) { j.motivo = Some(SO_TELA.into()); }
+        j.motor = format!("godot{m}");
+        j.versao = ver;
+        j.exe = e.clone();
+        if !(3..=4).contains(&m) {
+            j.motivo = Some(SO_TELA.into());
+        }
     } else if p.join("www/data/System.json").exists() || p.join("data/System.json").exists() {
-        j.motor = "rpgmaker".into(); j.versao = if p.join("js/rmmz_core.js").exists() || p.join("www/js/rmmz_core.js").exists() { "MZ" } else { "MV" }.into(); j.exe = exes.first()?.clone();
-        if !p.join("www/js/plugins.js").exists() && !p.join("js/plugins.js").exists() { j.motivo = Some(SO_TELA.into()); }
+        j.motor = "rpgmaker".into();
+        j.versao = if p.join("js/rmmz_core.js").exists() || p.join("www/js/rmmz_core.js").exists() { "MZ" } else { "MV" }.into();
+        j.exe = exes.first()?.clone();
+        if !p.join("www/js/plugins.js").exists() && !p.join("js/plugins.js").exists() {
+            j.motivo = Some(SO_TELA.into());
+        }
     } else if let Some((e, ed)) = exes.iter().find_map(|e| crate::rgss::edicao(e).map(|x| (e, x))) {
         j.motor = "rgss".into();
         j.versao = ed.nome().into();
@@ -86,8 +125,19 @@ fn olha(p: &Path) -> Option<Jogo> {
         if crate::rgss::arquivos(e, ed, |n| p.join(n)).is_err() {
             j.motivo = Some(SO_TELA.into());
         }
-    } else { return None; }
-    j.nome = if ["renpy", "rpgmaker", "rgss"].contains(&j.motor.as_str()) { let r = radical(&j.exe); if r.eq_ignore_ascii_case("game") { p.file_name()?.to_string_lossy().into_owned() } else { r } } else { radical(&j.exe) };
+    } else {
+        return None;
+    }
+    j.nome = if ["renpy", "rpgmaker", "rgss"].contains(&j.motor.as_str()) {
+        let r = radical(&j.exe);
+        if r.eq_ignore_ascii_case("game") {
+            p.file_name()?.to_string_lossy().into_owned()
+        } else {
+            r
+        }
+    } else {
+        radical(&j.exe)
+    };
     j.fonte = j.motor == "renpy";
     j.tela = j.motivo.is_some();
     j.id = id_de(p);
@@ -95,7 +145,22 @@ fn olha(p: &Path) -> Option<Jogo> {
 }
 const SO_TELA: &str = "Os textos deste jogo não abrem por dentro. O TraduTool lê a janela dele.";
 /// Programas que vem junto com o jogo e nao sao ele.
-const NAO_E_JOGO: [&str; 14] = ["unins", "setup", "install", "redist", "vcredist", "vc_redist", "dxwebsetup", "directx", "crash", "helper", "launcher_helper", "dotnet", "config", "updater"];
+const NAO_E_JOGO: [&str; 14] = [
+    "unins",
+    "setup",
+    "install",
+    "redist",
+    "vcredist",
+    "vc_redist",
+    "dxwebsetup",
+    "directx",
+    "crash",
+    "helper",
+    "launcher_helper",
+    "dotnet",
+    "config",
+    "updater",
+];
 /// Motor que o programa nao conhece: fica o executavel, e a traducao e pela tela.
 fn outro(p: &Path, dado: Option<&Path>) -> Result<Option<Jogo>, String> {
     let serve = |e: &PathBuf| ext(e, "exe") && !NAO_E_JOGO.iter().any(|n| radical(e).to_lowercase().contains(n));
@@ -111,7 +176,18 @@ fn outro(p: &Path, dado: Option<&Path>) -> Result<Option<Jogo>, String> {
     let Some(exe) = exes.into_iter().max_by_key(|e| (pasta.contains(&radical(e).to_lowercase()), tamanho(e))) else { return Ok(None) };
     let comum = ["game", "start", "play"].contains(&radical(&exe).to_lowercase().as_str());
     let nome = if comum { p.file_name().unwrap_or_default().to_string_lossy().into_owned() } else { radical(&exe) };
-    Ok(Some(Jogo { id: id_de(&exe), nome, pasta: p.into(), exe, motor: "outro".into(), de: "auto".into(), encolher: true, motivo: Some(SO_TELA.into()), tela: true, ..Default::default() }))
+    Ok(Some(Jogo {
+        id: id_de(&exe),
+        nome,
+        pasta: p.into(),
+        exe,
+        motor: "outro".into(),
+        de: "auto".into(),
+        encolher: true,
+        motivo: Some(SO_TELA.into()),
+        tela: true,
+        ..Default::default()
+    }))
 }
 /// O mesmo programa, mesmo que a pasta tenha vindo escrita de outro jeito.
 pub fn mesmo(a: &Jogo, b: &Jogo) -> bool {
@@ -136,13 +212,17 @@ pub fn atualiza(j: &mut Jogo) {
 }
 /// Aceita a pasta do jogo, uma pasta acima dela ou o proprio executavel.
 pub fn reconhece(p: &Path) -> Result<Jogo, String> {
-    if !p.exists() { return Err("Essa pasta não existe mais.".into()); }
+    if !p.exists() {
+        return Err("Essa pasta não existe mais.".into());
+    }
     let base = if p.is_file() { p.parent().unwrap_or(p).to_path_buf() } else { p.to_path_buf() };
     let dado = (p.is_file() && ext(p, "exe")).then_some(p);
     let mut nivel = vec![base.clone()];
     let mut niveis = vec![];
     for _ in 0..3 {
-        if let Some(j) = nivel.iter().find_map(|x| olha(x)) { return Ok(j); }
+        if let Some(j) = nivel.iter().find_map(|x| olha(x)) {
+            return Ok(j);
+        }
         niveis.push(nivel.clone());
         nivel = nivel.iter().flat_map(|x| itens(x)).filter(|x| x.is_dir()).take(200).collect();
     }
@@ -181,11 +261,19 @@ mod testes {
     use super::*;
     #[test]
     fn acha_os_jogos_de_uma_pasta_inteira() {
-        let p = pasta("muitos", &[
-            "Farol/game/script.rpa", "Farol/renpy/x.py", "Farol/Farol.exe",
-            "Bosque/www/data/System.json", "Bosque/www/js/rpg_core.js", "Bosque/Game.exe",
-            "Programa/programa.exe", "fotos/a.png",
-        ]);
+        let p = pasta(
+            "muitos",
+            &[
+                "Farol/game/script.rpa",
+                "Farol/renpy/x.py",
+                "Farol/Farol.exe",
+                "Bosque/www/data/System.json",
+                "Bosque/www/js/rpg_core.js",
+                "Bosque/Game.exe",
+                "Programa/programa.exe",
+                "fotos/a.png",
+            ],
+        );
         let (jogos, fora) = reconhece_varios(&p);
         let motores: Vec<_> = jogos.iter().map(|j| j.motor.as_str()).collect();
         assert_eq!((motores, fora), (vec!["rpgmaker", "renpy"], 1));
@@ -262,5 +350,7 @@ mod testes {
         assert_eq!(reconhece(&p).unwrap().motor, "unity");
     }
     #[test]
-    fn pasta_sem_programa_nao_e_jogo() { assert!(reconhece(&pasta("vazia", &["leia.txt"])).is_err()); }
+    fn pasta_sem_programa_nao_e_jogo() {
+        assert!(reconhece(&pasta("vazia", &["leia.txt"])).is_err());
+    }
 }

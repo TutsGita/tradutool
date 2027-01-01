@@ -45,7 +45,11 @@ function abre(estado = { aberto: true, quantos: null }) {
     e[campo].value = valor;
     e[form].onsubmit({ preventDefault() {} });
   };
-  return { e, espera, avisos, b, manda, vai: x => { b.sai(); id = x; b.entra(); } };
+  return { e, espera, avisos, b, manda, vai: x => {
+    b.sai();
+    id = x;
+    b.entra();
+  } };
 }
 
 test('procura de um jogo não aparece na tela do outro', async () => {

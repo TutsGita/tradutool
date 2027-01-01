@@ -58,7 +58,10 @@ export async function conecta(porta) {
       if (!tipo || !arquivo.startsWith(WEB) || !fs.existsSync(arquivo)) return manda('Fetch.continueRequest', { requestId });
       servidos.push(nome);
       const responseHeaders = [{ name: 'Content-Type', value: tipo + '; charset=utf-8' }, { name: 'Cache-Control', value: 'no-store' }];
-      return manda('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders, body: fs.readFileSync(arquivo).toString('base64') });
+      return manda(
+        'Fetch.fulfillRequest',
+        { requestId, responseCode: 200, responseHeaders, body: fs.readFileSync(arquivo).toString('base64') }
+      );
     };
     await manda('Network.enable');
     await manda('Network.setCacheDisabled', { cacheDisabled: true });

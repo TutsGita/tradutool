@@ -1,7 +1,18 @@
 //! Poe e tira a traducao do jogo. Tudo que entra fica anotado, para voltar ao original.
-use crate::{jogo::{x64, Jogo}, pacote::Pacote, rgss};
+use crate::{
+    jogo::{x64, Jogo},
+    pacote::Pacote,
+    rgss,
+};
 use serde::{Deserialize, Serialize};
-use std::{collections::{BTreeMap, HashMap}, fs, io::{Cursor, Read}, path::{Path, PathBuf}, process::Command, time::{Duration, Instant}};
+use std::{
+    collections::{BTreeMap, HashMap},
+    fs,
+    io::{Cursor, Read},
+    path::{Path, PathBuf},
+    process::Command,
+    time::{Duration, Instant},
+};
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -14,16 +25,24 @@ pub struct Notas {
     /// Pacotes em que trocamos uma letra dos nomes.
     pacotes: Vec<String>,
 }
-pub struct Encaixe<'a> { jogo: &'a Jogo, dados: PathBuf, guarda: PathBuf, notas: Notas }
+pub struct Encaixe<'a> {
+    jogo: &'a Jogo,
+    dados: PathBuf,
+    guarda: PathBuf,
+    notas: Notas,
+}
 type R<T> = Result<T, String>;
 /// Copias dos originais e anotacoes moram dentro do jogo: continuam valendo se ele mudar de pasta ou se o programa for trocado.
 const COFRE: &str = "_tradutool";
 const MARCA: &str = "//TRADUTOOL";
 /// O mod URM nao vem com o programa: a pessoa baixa na pagina do autor e mostra o arquivo uma vez.
 const URM: &str = "0x52_URM.rpa";
-const SEM_URM: &str = "O mod URM não vem com o programa. Baixe em 0x52.dev/mods/Universal-Ren-Py-Mod-1000 e mostre aqui o arquivo que termina em .rpa.";
+const SEM_URM: &str =
+    "O mod URM não vem com o programa. Baixe em 0x52.dev/mods/Universal-Ren-Py-Mod-1000 e mostre aqui o arquivo que termina em .rpa.";
 /// Explica o que falta, ou nada se o arquivo do mod ja foi guardado.
-pub fn urm_falta(dados: &Path) -> Option<&'static str> { (!dados.join(URM).is_file()).then_some(SEM_URM) }
+pub fn urm_falta(dados: &Path) -> Option<&'static str> {
+    (!dados.join(URM).is_file()).then_some(SEM_URM)
+}
 pub fn urm_guarda(dados: &Path, b: &[u8]) -> R<()> {
     if !b.starts_with(b"RPA-") {
         return Err("Esse arquivo não é o mod URM. Procure o que termina em .rpa.".into());
@@ -31,7 +50,15 @@ pub fn urm_guarda(dados: &Path, b: &[u8]) -> R<()> {
     fs::create_dir_all(dados).and_then(|_| seguro(&dados.join(URM), b)).map_err(erro("Não consegui guardar o arquivo do mod."))
 }
 /// O que o BepInEx e o XUnity criam sozinhos ao rodar.
-const GERADOS: [&str; 7] = ["BepInEx/config/gravydevsupreme.xunity.resourceredirector.cfg", "BepInEx/cache", "BepInEx/Translation/pt", "BepInEx/LogOutput.log", "BepInEx/ErrorLog.log", "BepInEx/config/BepInEx.cfg", "BepInEx/patchers"];
+const GERADOS: [&str; 7] = [
+    "BepInEx/config/gravydevsupreme.xunity.resourceredirector.cfg",
+    "BepInEx/cache",
+    "BepInEx/Translation/pt",
+    "BepInEx/LogOutput.log",
+    "BepInEx/ErrorLog.log",
+    "BepInEx/config/BepInEx.cfg",
+    "BepInEx/patchers",
+];
 
 /// Grava ao lado e troca, para queda de luz nao estragar o que ja existia.
 pub fn seguro(p: &Path, b: &[u8]) -> std::io::Result<()> {
@@ -60,52 +87,106 @@ fn marca(b: &[u8]) -> u64 {
     b.iter().fold(0xcbf29ce484222325, |h: u64, x| (h ^ *x as u64).wrapping_mul(0x100000001b3))
 }
 /// Apaga so as pastas que ficaram vazias.
-fn vazias(p: &Path) { if let Ok(d) = fs::read_dir(p) { for e in d.flatten() { if e.path().is_dir() { vazias(&e.path()); } } let _ = fs::remove_dir(p); } }
-fn erro<E: std::fmt::Display>(m: &str) -> impl Fn(E) -> String + '_ { move |e| format!("{m} ({e})") }
+fn vazias(p: &Path) {
+    if let Ok(d) = fs::read_dir(p) {
+        for e in d.flatten() {
+            if e.path().is_dir() {
+                vazias(&e.path());
+            }
+        }
+        let _ = fs::remove_dir(p);
+    }
+}
+fn erro<E: std::fmt::Display>(m: &str) -> impl Fn(E) -> String + '_ {
+    move |e| format!("{m} ({e})")
+}
 
 impl<'a> Encaixe<'a> {
     pub fn abre(jogo: &'a Jogo, dados: &Path) -> R<Self> {
-        if !jogo.pasta.is_dir() { return Err("Não achei a pasta deste jogo. Se ela está em outro disco, conecte o disco; se mudou de lugar, solte a pasta nova aqui.".into()); }
-        let guarda = jogo.pasta.join(COFRE); let dados = dados.join(&jogo.id); fs::create_dir_all(&dados).map_err(erro("Não consigo gravar na pasta do programa. Mova a pasta inteira para Documentos e abra de novo."))?;
-        let mut notas = match fs::read(guarda.join("notas.json")) { Ok(b) => serde_json::from_slice(&b).map_err(erro("As anotações deste jogo estão estragadas."))?, Err(_) => Notas::default() };
+        if !jogo.pasta.is_dir() {
+            return Err(
+                "Não achei a pasta deste jogo. Se ela está em outro disco, conecte o disco; se mudou de lugar, solte a pasta nova aqui."
+                    .into(),
+            );
+        }
+        let guarda = jogo.pasta.join(COFRE);
+        let dados = dados.join(&jogo.id);
+        fs::create_dir_all(&dados)
+            .map_err(erro("Não consigo gravar na pasta do programa. Mova a pasta inteira para Documentos e abra de novo."))?;
+        let mut notas = match fs::read(guarda.join("notas.json")) {
+            Ok(b) => serde_json::from_slice(&b).map_err(erro("As anotações deste jogo estão estragadas."))?,
+            Err(_) => Notas::default(),
+        };
         for l in [&mut notas.novos, &mut notas.trocados, &mut notas.pacotes] {
             l.retain(|x| dentro(x));
         }
         notas.feitos.retain(|x, _| dentro(x));
         Ok(Self { jogo, dados, guarda, notas })
     }
-    fn anota(&self) -> R<()> { fs::create_dir_all(&self.guarda).and_then(|_| seguro(&self.guarda.join("notas.json"), &serde_json::to_vec(&self.notas).unwrap())).map_err(erro("Não consegui anotar as mudanças.")) }
+    fn anota(&self) -> R<()> {
+        fs::create_dir_all(&self.guarda)
+            .and_then(|_| seguro(&self.guarda.join("notas.json"), &serde_json::to_vec(&self.notas).unwrap()))
+            .map_err(erro("Não consegui anotar as mudanças."))
+    }
     fn grava(&mut self, rel: &str, b: &[u8]) -> R<()> {
-        let alvo = self.jogo.pasta.join(rel); let r = rel.to_string();
+        let alvo = self.jogo.pasta.join(rel);
+        let r = rel.to_string();
         if !self.notas.novos.contains(&r) && !self.notas.trocados.contains(&r) {
-            if alvo.exists() { let c = self.guarda.join("original").join(rel); fs::create_dir_all(c.parent().unwrap()).and_then(|_| fs::copy(&alvo, &c)).map_err(erro("Não consegui guardar a cópia do original."))?; self.notas.trocados.push(r); } else { self.notas.novos.push(r); }
+            if alvo.exists() {
+                let c = self.guarda.join("original").join(rel);
+                fs::create_dir_all(c.parent().unwrap())
+                    .and_then(|_| fs::copy(&alvo, &c))
+                    .map_err(erro("Não consegui guardar a cópia do original."))?;
+                self.notas.trocados.push(r);
+            } else {
+                self.notas.novos.push(r);
+            }
             self.anota()?;
         }
-        if let Some(p) = alvo.parent() { fs::create_dir_all(p).map_err(erro("Não consegui gravar no jogo."))?; }
+        if let Some(p) = alvo.parent() {
+            fs::create_dir_all(p).map_err(erro("Não consegui gravar no jogo."))?;
+        }
         fs::write(&alvo, b).map_err(erro("Não consegui gravar no jogo. Feche o jogo e tente de novo."))
     }
-    fn apaga(&mut self, rel: &str) { if let Some(i) = self.notas.novos.iter().position(|x| x == rel) { if fs::remove_file(self.jogo.pasta.join(rel)).is_ok() || !self.jogo.pasta.join(rel).exists() { self.notas.novos.remove(i); let _ = self.anota(); } } }
+    fn apaga(&mut self, rel: &str) {
+        if let Some(i) = self.notas.novos.iter().position(|x| x == rel) {
+            if fs::remove_file(self.jogo.pasta.join(rel)).is_ok() || !self.jogo.pasta.join(rel).exists() {
+                self.notas.novos.remove(i);
+                let _ = self.anota();
+            }
+        }
+    }
     fn zip(&mut self, zip: &Path, quer: impl Fn(&str) -> bool) -> R<()> {
         let b = fs::read(zip).map_err(erro("Falta um arquivo na pasta \"recursos\" do programa."))?;
         let mut z = zip::ZipArchive::new(Cursor::new(b)).map_err(erro("Pacote estragado na pasta \"recursos\"."))?;
         for i in 0..z.len() {
             let mut f = z.by_index(i).map_err(erro("Pacote estragado."))?;
             let Some(n) = f.enclosed_name().map(|x| x.to_string_lossy().replace('\\', "/")) else { continue };
-            if f.is_dir() || !quer(&n) { continue; }
-            let mut v = vec![]; f.read_to_end(&mut v).map_err(erro("Pacote estragado."))?; self.grava(&n, &v)?;
+            if f.is_dir() || !quer(&n) {
+                continue;
+            }
+            let mut v = vec![];
+            f.read_to_end(&mut v).map_err(erro("Pacote estragado."))?;
+            self.grava(&n, &v)?;
         }
         Ok(())
     }
 
     pub fn poe(&mut self, rec: &Path, porta: u16, textos: &HashMap<String, String>, nomes: &HashMap<String, String>) -> R<()> {
         let j = self.jogo;
-        if porta == 0 && !["renpy", "rpgmaker", "rgss"].contains(&j.motor.as_str()) { return Err("Outro programa está ocupando o caminho que liga o jogo ao TraduTool. Reinicie o PC e tente de novo.".into()); }
+        if porta == 0 && !["renpy", "rpgmaker", "rgss"].contains(&j.motor.as_str()) {
+            return Err("Outro programa está ocupando o caminho que liga o jogo ao TraduTool. Reinicie o PC e tente de novo.".into());
+        }
         let url = format!("http://127.0.0.1:{porta}/{}", j.id);
         match j.motor.as_str() {
             "renpy" => {
                 self.grava("game/zz_tradutool.rpy", &fs::read(rec.join("renpy.rpy")).map_err(erro("Falta um arquivo do programa."))?)?;
                 self.nota_novo("game/zz_tradutool.rpyc")?;
-                self.grava("game/tradutool.json", &serde_json::to_vec(&serde_json::json!({"textos": textos, "nomes": nomes, "original": j.original, "fonte": j.fonte})).unwrap())?;
+                self.grava(
+                    "game/tradutool.json",
+                    &serde_json::to_vec(&serde_json::json!({"textos": textos, "nomes": nomes, "original": j.original, "fonte": j.fonte}))
+                        .unwrap(),
+                )?;
                 if j.urm {
                     let urm = fs::read(self.dados.with_file_name(URM)).map_err(|_| SEM_URM.to_string())?;
                     self.grava("game/0x52_URM.rpa", &urm)?;
@@ -114,38 +195,97 @@ impl<'a> Encaixe<'a> {
                 }
             }
             "unity" => {
-                if !j.pasta.join("BepInEx/core/BepInEx.dll").exists() && self.notas.pastas.is_empty() { self.notas.pastas.push("BepInEx".into()); self.anota()?; }
+                if !j.pasta.join("BepInEx/core/BepInEx.dll").exists() && self.notas.pastas.is_empty() {
+                    self.notas.pastas.push("BepInEx".into());
+                    self.anota()?;
+                }
                 let nosso = self.notas.pastas.iter().any(|p| p == "BepInEx");
-                if nosso { self.zip(&rec.join(if x64(&j.exe) { "bepinex-x64.zip" } else { "bepinex-x86.zip" }), |n| !n.ends_with(".xml") && n != "changelog.txt")?; }
+                if nosso {
+                    self.zip(&rec.join(if x64(&j.exe) { "bepinex-x64.zip" } else { "bepinex-x86.zip" }), |n| {
+                        !n.ends_with(".xml") && n != "changelog.txt"
+                    })?;
+                }
                 // o XUnity guarda o que ja traduziu; sem isto, a correcao de uma fala nunca chegaria ao jogo
-                if nosso { let _ = fs::remove_file(j.pasta.join("BepInEx/Translation/pt/Text/_AutoGeneratedTranslations.txt")); }
+                if nosso {
+                    let _ = fs::remove_file(j.pasta.join("BepInEx/Translation/pt/Text/_AutoGeneratedTranslations.txt"));
+                }
                 // so o encaixe e o caminho local: nenhum tradutor da internet entra no jogo
-                self.zip(&rec.join("xunity.zip"), |n| n.ends_with(".dll") && (!n.contains("/Translators/") || n.ends_with("/CustomTranslate.dll")))?;
+                self.zip(&rec.join("xunity.zip"), |n| {
+                    n.ends_with(".dll") && (!n.contains("/Translators/") || n.ends_with("/CustomTranslate.dll"))
+                })?;
                 // o que ja foi traduzido vai pronto, para aparecer sem passar pelo ingles
                 self.grava("BepInEx/Translation/pt/Text/TraduTool.txt", crate::unity::lista(textos).as_bytes())?;
                 let s = |b: bool| if b { "True" } else { "False" };
-                self.grava("BepInEx/config/AutoTranslatorConfig.ini", format!("[Service]\r\nEndpoint=CustomTranslate\r\nFallbackEndpoint=\r\n[General]\r\nLanguage=pt\r\nFromLanguage=en\r\n[Files]\r\nDirectory=Translation\\{{Lang}}\\Text\r\nOutputFile=Translation\\{{Lang}}\\Text\\_AutoGeneratedTranslations.txt\r\n[Behaviour]\r\nMaxCharactersPerTranslation=2000\r\nIgnoreWhitespaceInDialogue=False\r\nUseStaticTranslations=False\r\nEnableUIResizing=True\r\nForceUIResizing={}\r\nOverrideFont={}\r\nOutputUntranslatableText=False\r\n[Custom]\r\nUrl={url}\r\n", s(j.encolher), if j.fonte { "Arial" } else { "" }).as_bytes())?;
+                let config = [
+                    "[Service]",
+                    "Endpoint=CustomTranslate",
+                    "FallbackEndpoint=",
+                    "[General]",
+                    "Language=pt",
+                    "FromLanguage=en",
+                    "[Files]",
+                    "Directory=Translation\\{Lang}\\Text",
+                    "OutputFile=Translation\\{Lang}\\Text\\_AutoGeneratedTranslations.txt",
+                    "[Behaviour]",
+                    "MaxCharactersPerTranslation=2000",
+                    "IgnoreWhitespaceInDialogue=False",
+                    "UseStaticTranslations=False",
+                    "EnableUIResizing=True",
+                    &format!("ForceUIResizing={}", s(j.encolher)),
+                    if j.fonte { "OverrideFont=Arial" } else { "OverrideFont=" },
+                    "OutputUntranslatableText=False",
+                    "[Custom]",
+                    &format!("Url={url}"),
+                ];
+                let config = config.join("\r\n") + "\r\n";
+                self.grava("BepInEx/config/AutoTranslatorConfig.ini", config.as_bytes())?;
             }
             "godot3" | "godot4" => {
                 let g = fs::read_to_string(rec.join(format!("{}.gd", j.motor))).map_err(erro("Falta um arquivo do programa."))?;
                 self.grava("tradutool.gd", g.replace("__URL__", &url).as_bytes())?;
                 let nosso = self.notas.novos.iter().any(|x| x == "override.cfg");
-                let antes = if nosso { String::new() } else { fs::read_to_string(self.guarda.join("original/override.cfg")).or_else(|_| fs::read_to_string(j.pasta.join("override.cfg"))).unwrap_or_default() };
+                let antes = if nosso {
+                    String::new()
+                } else {
+                    fs::read_to_string(self.guarda.join("original/override.cfg"))
+                        .or_else(|_| fs::read_to_string(j.pasta.join("override.cfg")))
+                        .unwrap_or_default()
+                };
                 let cam = j.pasta.join("tradutool.gd").to_string_lossy().replace('\\', "/");
                 self.grava("override.cfg", format!("{antes}\n[autoload]\n\nTraduTool=\"*{cam}\"\n").as_bytes())?;
             }
             "rpgmaker" => {
-                let b = crate::rpg::base(&j.pasta); let lista = format!("{b}js/plugins.js"); let agora = fs::read_to_string(j.pasta.join(&lista)).map_err(erro("Não consegui ler a lista de plugins do jogo."))?;
+                let b = crate::rpg::base(&j.pasta);
+                let lista = format!("{b}js/plugins.js");
+                let agora = fs::read_to_string(j.pasta.join(&lista)).map_err(erro("Não consegui ler a lista de plugins do jogo."))?;
                 // sem a nossa marca, o jogo foi atualizado: a copia guardada ficou velha
-                if !agora.contains(MARCA) { self.notas.trocados.retain(|x| *x != lista); }
-                let de = |m: &HashMap<String, String>| serde_json::to_string(&m.iter().filter(|(a, b)| a != b).collect::<HashMap<_, _>>()).unwrap().replace('\u{2028}', "\\u2028").replace('\u{2029}', "\\u2029");
-                let mut t = textos.clone(); t.extend(nomes.iter().map(|(a, b)| (a.clone(), b.clone())));
+                if !agora.contains(MARCA) {
+                    self.notas.trocados.retain(|x| *x != lista);
+                }
+                let de = |m: &HashMap<String, String>| {
+                    serde_json::to_string(&m.iter().filter(|(a, b)| a != b).collect::<HashMap<_, _>>())
+                        .unwrap()
+                        .replace('\u{2028}', "\\u2028")
+                        .replace('\u{2029}', "\\u2029")
+                };
+                let mut t = textos.clone();
+                t.extend(nomes.iter().map(|(a, b)| (a.clone(), b.clone())));
                 let mut entra = String::new();
-                let mut lista_de = |n: &str| entra.push_str(&format!("$plugins.push({{\"name\":\"{n}\",\"status\":true,\"description\":\"\",\"parameters\":{{}}}});\n"));
+                let mut lista_de = |n: &str| {
+                    entra.push_str(&format!(
+                        "$plugins.push({{\"name\":\"{n}\",\"status\":true,\"description\":\"\",\"parameters\":{{}}}});\n"
+                    ))
+                };
                 if j.aplicado || !j.editor {
-                lista_de("TraduTool");
-                let falta = || "Falta um arquivo do programa.".to_string(); let js = fs::read_to_string(rec.join("rpgmaker.js")).map_err(|_| falta())?; let (a, r) = js.split_once("__TEXTOS__").ok_or_else(falta)?; let (m, z) = r.split_once("__APELIDOS__").ok_or_else(falta)?;
-                self.grava(&format!("{b}js/plugins/TraduTool.js"), [a, &de(&t), m, &de(&crate::rpg::apelidos(&j.pasta)), z].concat().as_bytes())?;
+                    lista_de("TraduTool");
+                    let falta = || "Falta um arquivo do programa.".to_string();
+                    let js = fs::read_to_string(rec.join("rpgmaker.js")).map_err(|_| falta())?;
+                    let (a, r) = js.split_once("__TEXTOS__").ok_or_else(falta)?;
+                    let (m, z) = r.split_once("__APELIDOS__").ok_or_else(falta)?;
+                    self.grava(
+                        &format!("{b}js/plugins/TraduTool.js"),
+                        [a, &de(&t), m, &de(&crate::rpg::apelidos(&j.pasta)), z].concat().as_bytes(),
+                    )?;
                 }
                 if j.editor {
                     lista_de("TraduToolEditor");
@@ -175,7 +315,11 @@ impl<'a> Encaixe<'a> {
         let solto = |rel: &str| {
             let p = self.jogo.pasta.join(rel);
             let nosso = self.notas.trocados.iter().any(|x| x == rel) && fs::read(&p).is_ok_and(|b| self.nosso(rel, &b));
-            if nosso { self.guarda.join("original").join(rel) } else { p }
+            if nosso {
+                self.guarda.join("original").join(rel)
+            } else {
+                p
+            }
         };
         Ok((e, rgss::arquivos(&self.jogo.exe, e, solto)?))
     }
@@ -206,7 +350,9 @@ impl<'a> Encaixe<'a> {
             if let Some(d) = disco.as_ref().filter(|_| !nosso) {
                 // arquivo do autor: guarda a copia, mesmo que ja houvesse uma de versao anterior
                 let c = self.guarda.join("original").join(rel);
-                fs::create_dir_all(c.parent().unwrap()).and_then(|_| seguro(&c, d)).map_err(erro("Não consegui guardar a cópia do original."))?;
+                fs::create_dir_all(c.parent().unwrap())
+                    .and_then(|_| seguro(&c, d))
+                    .map_err(erro("Não consegui guardar a cópia do original."))?;
                 self.notas.novos.retain(|x| x != rel);
                 self.notas.trocados.retain(|x| x != rel);
                 self.notas.trocados.push(rel.clone());
@@ -271,34 +417,90 @@ impl<'a> Encaixe<'a> {
         self.notas.trocados.retain(|x| !feitos.contains_key(x));
         Ok(())
     }
-    fn nota_novo(&mut self, rel: &str) -> R<()> { if !self.jogo.pasta.join(rel).exists() && !self.notas.novos.iter().any(|x| x == rel) { self.notas.novos.push(rel.into()); self.anota()?; } Ok(()) }
+    fn nota_novo(&mut self, rel: &str) -> R<()> {
+        if !self.jogo.pasta.join(rel).exists() && !self.notas.novos.iter().any(|x| x == rel) {
+            self.notas.novos.push(rel.into());
+            self.anota()?;
+        }
+        Ok(())
+    }
 
     pub fn tira(&mut self) -> R<()> {
         self.tira_rgss()?;
-        for r in &self.notas.trocados { if r.ends_with("js/plugins.js") && fs::read_to_string(self.jogo.pasta.join(r)).is_ok_and(|x| !x.contains(MARCA)) { continue; } fs::copy(self.guarda.join("original").join(r), self.jogo.pasta.join(r)).map_err(erro("Não consegui devolver um arquivo do jogo. Feche o jogo e tente de novo."))?; }
-        for r in &self.notas.novos { let p = self.jogo.pasta.join(r); if p.exists() { fs::remove_file(&p).map_err(erro("Não consegui tirar a tradução. Feche o jogo e tente de novo."))?; } }
+        for r in &self.notas.trocados {
+            if r.ends_with("js/plugins.js") && fs::read_to_string(self.jogo.pasta.join(r)).is_ok_and(|x| !x.contains(MARCA)) {
+                continue;
+            }
+            fs::copy(self.guarda.join("original").join(r), self.jogo.pasta.join(r))
+                .map_err(erro("Não consegui devolver um arquivo do jogo. Feche o jogo e tente de novo."))?;
+        }
+        for r in &self.notas.novos {
+            let p = self.jogo.pasta.join(r);
+            if p.exists() {
+                fs::remove_file(&p).map_err(erro("Não consegui tirar a tradução. Feche o jogo e tente de novo."))?;
+            }
+        }
         if !self.notas.pastas.is_empty() {
             // a pasta e nossa, mas o que a pessoa pos nela depois fica
-            for g in GERADOS { let p = self.jogo.pasta.join(g); if p.is_file() { let _ = fs::remove_file(p); } else if g != "BepInEx/patchers" { let _ = fs::remove_dir_all(p); } }
+            for g in GERADOS {
+                let p = self.jogo.pasta.join(g);
+                if p.is_file() {
+                    let _ = fs::remove_file(p);
+                } else if g != "BepInEx/patchers" {
+                    let _ = fs::remove_dir_all(p);
+                }
+            }
             vazias(&self.jogo.pasta.join("BepInEx"));
         } else {
             // o BepInEx ja era do jogo, mas o tradutor dentro dele e nosso: some tambem o que ele escreveu
-            if self.notas.novos.iter().any(|x| x.ends_with("XUnity.AutoTranslator.Plugin.Core.dll")) { for e in fs::read_dir(self.jogo.pasta.join("BepInEx/Translation/pt/Text")).into_iter().flatten().flatten() { if e.file_name().to_string_lossy().starts_with('_') { let _ = fs::remove_file(e.path()); } } let _ = fs::remove_file(self.jogo.pasta.join(GERADOS[0])); }
-            for d in ["plugins/XUnity.AutoTranslator", "plugins/XUnity.ResourceRedirector", "core", "Translation"] { vazias(&self.jogo.pasta.join("BepInEx").join(d)); } }
-        self.notas = Notas::default(); let _ = fs::remove_dir_all(&self.guarda); Ok(())
+            if self.notas.novos.iter().any(|x| x.ends_with("XUnity.AutoTranslator.Plugin.Core.dll")) {
+                for e in fs::read_dir(self.jogo.pasta.join("BepInEx/Translation/pt/Text")).into_iter().flatten().flatten() {
+                    if e.file_name().to_string_lossy().starts_with('_') {
+                        let _ = fs::remove_file(e.path());
+                    }
+                }
+                let _ = fs::remove_file(self.jogo.pasta.join(GERADOS[0]));
+            }
+            for d in ["plugins/XUnity.AutoTranslator", "plugins/XUnity.ResourceRedirector", "core", "Translation"] {
+                vazias(&self.jogo.pasta.join("BepInEx").join(d));
+            }
+        }
+        self.notas = Notas::default();
+        let _ = fs::remove_dir_all(&self.guarda);
+        Ok(())
     }
 
     /// Abre o jogo so para ele mesmo listar as falas; ele fecha antes de mostrar janela.
     pub fn le_renpy(&mut self, rec: &Path) -> R<serde_json::Value> {
-        self.grava("game/zz_tradutool.rpy", &fs::read(rec.join("renpy.rpy")).map_err(erro("Falta um arquivo do programa."))?)?; self.nota_novo("game/zz_tradutool.rpyc")?;
-        let saida = self.dados.join("textos.json"); let falha = self.dados.join("textos.json.erro"); let _ = fs::remove_file(&saida); let _ = fs::remove_file(&falha);
-        let mut p = Command::new(&self.jogo.exe).current_dir(&self.jogo.pasta).env("TRADUTOOL_EXTRAIR", &saida).spawn().map_err(erro("Não consegui abrir o jogo para ler as falas."))?;
+        self.grava("game/zz_tradutool.rpy", &fs::read(rec.join("renpy.rpy")).map_err(erro("Falta um arquivo do programa."))?)?;
+        self.nota_novo("game/zz_tradutool.rpyc")?;
+        let saida = self.dados.join("textos.json");
+        let falha = self.dados.join("textos.json.erro");
+        let _ = fs::remove_file(&saida);
+        let _ = fs::remove_file(&falha);
+        let mut p = Command::new(&self.jogo.exe)
+            .current_dir(&self.jogo.pasta)
+            .env("TRADUTOOL_EXTRAIR", &saida)
+            .spawn()
+            .map_err(erro("Não consegui abrir o jogo para ler as falas."))?;
         let t = Instant::now();
-        while !saida.exists() && !falha.exists() && t.elapsed() < Duration::from_secs(90) { if t.elapsed().as_secs() > 3 && matches!(p.try_wait(), Ok(Some(_))) && !saida.exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
-        let _ = p.kill(); let _ = p.wait();
-        if !self.jogo.aplicado { self.apaga("game/zz_tradutool.rpy"); self.apaga("game/zz_tradutool.rpyc"); }
-        if let Ok(e) = fs::read_to_string(&falha) { return Err(format!("O jogo não deixou ler as falas ({}).", e.trim())); }
-        serde_json::from_slice(&fs::read(&saida).map_err(|_| "O jogo não deixou ler as falas.".to_string())?).map_err(erro("Não entendi as falas do jogo."))
+        while !saida.exists() && !falha.exists() && t.elapsed() < Duration::from_secs(90) {
+            if t.elapsed().as_secs() > 3 && matches!(p.try_wait(), Ok(Some(_))) && !saida.exists() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let _ = p.kill();
+        let _ = p.wait();
+        if !self.jogo.aplicado {
+            self.apaga("game/zz_tradutool.rpy");
+            self.apaga("game/zz_tradutool.rpyc");
+        }
+        if let Ok(e) = fs::read_to_string(&falha) {
+            return Err(format!("O jogo não deixou ler as falas ({}).", e.trim()));
+        }
+        serde_json::from_slice(&fs::read(&saida).map_err(|_| "O jogo não deixou ler as falas.".to_string())?)
+            .map_err(erro("Não entendi as falas do jogo."))
     }
 }
 
@@ -306,48 +508,146 @@ impl<'a> Encaixe<'a> {
 mod testes {
     use super::*;
     fn jogo(nome: &str, motor: &str) -> (Jogo, PathBuf) {
-        let b = std::env::temp_dir().join(format!("tradutool-{nome}")); let _ = fs::remove_dir_all(&b);
-        let p = b.join("jogo"); fs::create_dir_all(p.join("game")).unwrap(); fs::write(p.join("jogo.exe"), b"MZ").unwrap();
+        let b = std::env::temp_dir().join(format!("tradutool-{nome}"));
+        let _ = fs::remove_dir_all(&b);
+        let p = b.join("jogo");
+        fs::create_dir_all(p.join("game")).unwrap();
+        fs::write(p.join("jogo.exe"), b"MZ").unwrap();
         (Jogo { id: "t".into(), pasta: p.clone(), exe: p.join("jogo.exe"), motor: motor.into(), ..Default::default() }, b)
     }
-    fn retrato(p: &Path) -> Vec<(String, Vec<u8>)> { fn a(b: &Path, p: &Path, v: &mut Vec<(String, Vec<u8>)>) { for e in fs::read_dir(p).unwrap().flatten() { let e = e.path(); if e.is_dir() { v.push((e.strip_prefix(b).unwrap().display().to_string(), vec![])); a(b, &e, v) } else { v.push((e.strip_prefix(b).unwrap().display().to_string(), fs::read(&e).unwrap())) } } } let mut v = vec![]; a(p, p, &mut v); v.sort(); v }
-    fn rec() -> PathBuf { Path::new(env!("CARGO_MANIFEST_DIR")).join("../recursos") }
-    fn poe(j: &Jogo, b: &Path) { Encaixe::abre(j, &b.join("dados")).unwrap().poe(&rec(), 51733, &HashMap::new(), &HashMap::new()).unwrap() }
-    fn tira(j: &Jogo, b: &Path) { Encaixe::abre(j, &b.join("dados")).unwrap().tira().unwrap() }
+    fn retrato(p: &Path) -> Vec<(String, Vec<u8>)> {
+        fn a(b: &Path, p: &Path, v: &mut Vec<(String, Vec<u8>)>) {
+            for e in fs::read_dir(p).unwrap().flatten() {
+                let e = e.path();
+                if e.is_dir() {
+                    v.push((e.strip_prefix(b).unwrap().display().to_string(), vec![]));
+                    a(b, &e, v)
+                } else {
+                    v.push((e.strip_prefix(b).unwrap().display().to_string(), fs::read(&e).unwrap()))
+                }
+            }
+        }
+        let mut v = vec![];
+        a(p, p, &mut v);
+        v.sort();
+        v
+    }
+    fn rec() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../recursos")
+    }
+    fn poe(j: &Jogo, b: &Path) {
+        Encaixe::abre(j, &b.join("dados")).unwrap().poe(&rec(), 51733, &HashMap::new(), &HashMap::new()).unwrap()
+    }
+    fn tira(j: &Jogo, b: &Path) {
+        Encaixe::abre(j, &b.join("dados")).unwrap().tira().unwrap()
+    }
 
-    #[test] fn godot_devolve_o_override_do_jogo() {
-        let (j, b) = jogo("godot", "godot3"); fs::write(j.pasta.join("override.cfg"), "[display]\nx=1\n").unwrap(); let antes = retrato(&j.pasta);
-        poe(&j, &b); poe(&j, &b);
-        let c = fs::read_to_string(j.pasta.join("override.cfg")).unwrap(); assert!(c.contains("x=1") && c.matches("[autoload]").count() == 1, "{c}");
-        tira(&j, &b); assert_eq!(antes, retrato(&j.pasta));
+    #[test]
+    fn godot_devolve_o_override_do_jogo() {
+        let (j, b) = jogo("godot", "godot3");
+        fs::write(j.pasta.join("override.cfg"), "[display]\nx=1\n").unwrap();
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        poe(&j, &b);
+        let c = fs::read_to_string(j.pasta.join("override.cfg")).unwrap();
+        assert!(c.contains("x=1") && c.matches("[autoload]").count() == 1, "{c}");
+        tira(&j, &b);
+        assert_eq!(antes, retrato(&j.pasta));
     }
-    #[test] fn jogo_que_mudou_de_pasta_ainda_volta_ao_original() {
-        let (j, b) = jogo("mudou", "renpy"); let antes = retrato(&j.pasta); poe(&j, &b);
-        let nova = b.join("outra"); fs::rename(&j.pasta, &nova).unwrap(); let _ = fs::remove_dir_all(b.join("dados"));
-        let k = Jogo { id: "u".into(), pasta: nova.clone(), exe: nova.join("jogo.exe"), ..j.clone() }; poe(&k, &b); tira(&k, &b); assert_eq!(antes, retrato(&nova));
+    #[test]
+    fn jogo_que_mudou_de_pasta_ainda_volta_ao_original() {
+        let (j, b) = jogo("mudou", "renpy");
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        let nova = b.join("outra");
+        fs::rename(&j.pasta, &nova).unwrap();
+        let _ = fs::remove_dir_all(b.join("dados"));
+        let k = Jogo { id: "u".into(), pasta: nova.clone(), exe: nova.join("jogo.exe"), ..j.clone() };
+        poe(&k, &b);
+        tira(&k, &b);
+        assert_eq!(antes, retrato(&nova));
     }
-    #[test] fn sem_a_pasta_nao_finge_que_desfez() { let (j, b) = jogo("sumiu", "renpy"); poe(&j, &b); fs::rename(&j.pasta, b.join("x")).unwrap(); assert!(Encaixe::abre(&j, &b.join("dados")).is_err()); assert!(b.join("x/_tradutool/notas.json").exists()); }
-    #[test] fn unity_volta_igual_e_guarda_o_que_veio_depois() {
-        let (j, b) = jogo("unity", "unity"); let antes = retrato(&j.pasta); poe(&j, &b); assert!(j.pasta.join("winhttp.dll").exists());
-        assert!(fs::read_dir(j.pasta.join("BepInEx/plugins/XUnity.AutoTranslator/Translators")).unwrap().count() == 1, "tradutor online entrou");
-        fs::create_dir_all(j.pasta.join("BepInEx/cache")).unwrap(); fs::write(j.pasta.join("BepInEx/LogOutput.log"), "x").unwrap(); tira(&j, &b); assert_eq!(antes, retrato(&j.pasta));
-        poe(&j, &b); fs::write(j.pasta.join("BepInEx/plugins/outro.dll"), "d").unwrap(); tira(&j, &b);
-        assert!(j.pasta.join("BepInEx/plugins/outro.dll").exists()); assert!(!j.pasta.join("winhttp.dll").exists());
+    #[test]
+    fn sem_a_pasta_nao_finge_que_desfez() {
+        let (j, b) = jogo("sumiu", "renpy");
+        poe(&j, &b);
+        fs::rename(&j.pasta, b.join("x")).unwrap();
+        assert!(Encaixe::abre(&j, &b.join("dados")).is_err());
+        assert!(b.join("x/_tradutool/notas.json").exists());
     }
-    #[test] fn unity_que_ja_tinha_bepinex_fica_como_era() {
-        let (j, b) = jogo("mod", "unity"); fs::create_dir_all(j.pasta.join("BepInEx/plugins")).unwrap(); fs::write(j.pasta.join("BepInEx/plugins/m.dll"), "m").unwrap(); fs::write(j.pasta.join("winhttp.dll"), "deles").unwrap(); fs::create_dir_all(j.pasta.join("BepInEx/core")).unwrap(); fs::write(j.pasta.join("BepInEx/core/BepInEx.dll"), "deles").unwrap();
-        fs::create_dir_all(j.pasta.join("BepInEx/config")).unwrap(); let antes = retrato(&j.pasta); poe(&j, &b); fs::write(j.pasta.join("BepInEx/Translation/pt/Text/_AutoGeneratedTranslations.txt"), "a=b").unwrap(); tira(&j, &b); assert_eq!(antes, retrato(&j.pasta));
+    #[test]
+    fn unity_volta_igual_e_guarda_o_que_veio_depois() {
+        let (j, b) = jogo("unity", "unity");
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        assert!(j.pasta.join("winhttp.dll").exists());
+        assert!(
+            fs::read_dir(j.pasta.join("BepInEx/plugins/XUnity.AutoTranslator/Translators")).unwrap().count() == 1,
+            "tradutor online entrou"
+        );
+        fs::create_dir_all(j.pasta.join("BepInEx/cache")).unwrap();
+        fs::write(j.pasta.join("BepInEx/LogOutput.log"), "x").unwrap();
+        tira(&j, &b);
+        assert_eq!(antes, retrato(&j.pasta));
+        poe(&j, &b);
+        fs::write(j.pasta.join("BepInEx/plugins/outro.dll"), "d").unwrap();
+        tira(&j, &b);
+        assert!(j.pasta.join("BepInEx/plugins/outro.dll").exists());
+        assert!(!j.pasta.join("winhttp.dll").exists());
     }
-    #[test] fn pasta_bepinex_sem_programa_dentro_nao_engana() {
-        let (j, b) = jogo("resto", "unity"); fs::create_dir_all(j.pasta.join("BepInEx/config")).unwrap(); fs::write(j.pasta.join("BepInEx/config/x.cfg"), "x").unwrap(); let antes = retrato(&j.pasta);
-        poe(&j, &b); poe(&j, &b); assert!(j.pasta.join("winhttp.dll").exists()); tira(&j, &b); assert_eq!(antes, retrato(&j.pasta));
+    #[test]
+    fn unity_que_ja_tinha_bepinex_fica_como_era() {
+        let (j, b) = jogo("mod", "unity");
+        fs::create_dir_all(j.pasta.join("BepInEx/plugins")).unwrap();
+        fs::write(j.pasta.join("BepInEx/plugins/m.dll"), "m").unwrap();
+        fs::write(j.pasta.join("winhttp.dll"), "deles").unwrap();
+        fs::create_dir_all(j.pasta.join("BepInEx/core")).unwrap();
+        fs::write(j.pasta.join("BepInEx/core/BepInEx.dll"), "deles").unwrap();
+        fs::create_dir_all(j.pasta.join("BepInEx/config")).unwrap();
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        fs::write(j.pasta.join("BepInEx/Translation/pt/Text/_AutoGeneratedTranslations.txt"), "a=b").unwrap();
+        tira(&j, &b);
+        assert_eq!(antes, retrato(&j.pasta));
     }
-    #[test] fn rpgmaker_entra_no_fim_e_volta_igual() {
-        let (j, b) = jogo("rpg", "rpgmaker"); fs::create_dir_all(j.pasta.join("www/js/plugins")).unwrap(); fs::create_dir_all(j.pasta.join("www/data")).unwrap(); fs::write(j.pasta.join("www/data/System.json"), "{}").unwrap();
-        let l = j.pasta.join("www/js/plugins.js"); fs::write(&l, "var $plugins =\n[];\n").unwrap(); let antes = retrato(&j.pasta); poe(&j, &b); poe(&j, &b);
-        let c = fs::read_to_string(&l).unwrap(); assert!(c.starts_with("var $plugins =\n[];") && c.matches("$plugins.push").count() == 1, "{c}"); assert!(!fs::read_to_string(j.pasta.join("www/js/plugins/TraduTool.js")).unwrap().contains("__TEXTOS__")); tira(&j, &b); assert_eq!(antes, retrato(&j.pasta));
-        poe(&j, &b); fs::write(&l, "var $plugins = [1];").unwrap(); poe(&j, &b); assert!(fs::read_to_string(&l).unwrap().contains("[1]")); tira(&j, &b); assert_eq!(fs::read_to_string(&l).unwrap(), "var $plugins = [1];");
-        poe(&j, &b); fs::write(&l, "var $plugins = [2];").unwrap(); tira(&j, &b); assert_eq!(fs::read_to_string(&l).unwrap(), "var $plugins = [2];");
+    #[test]
+    fn pasta_bepinex_sem_programa_dentro_nao_engana() {
+        let (j, b) = jogo("resto", "unity");
+        fs::create_dir_all(j.pasta.join("BepInEx/config")).unwrap();
+        fs::write(j.pasta.join("BepInEx/config/x.cfg"), "x").unwrap();
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        poe(&j, &b);
+        assert!(j.pasta.join("winhttp.dll").exists());
+        tira(&j, &b);
+        assert_eq!(antes, retrato(&j.pasta));
+    }
+    #[test]
+    fn rpgmaker_entra_no_fim_e_volta_igual() {
+        let (j, b) = jogo("rpg", "rpgmaker");
+        fs::create_dir_all(j.pasta.join("www/js/plugins")).unwrap();
+        fs::create_dir_all(j.pasta.join("www/data")).unwrap();
+        fs::write(j.pasta.join("www/data/System.json"), "{}").unwrap();
+        let l = j.pasta.join("www/js/plugins.js");
+        fs::write(&l, "var $plugins =\n[];\n").unwrap();
+        let antes = retrato(&j.pasta);
+        poe(&j, &b);
+        poe(&j, &b);
+        let c = fs::read_to_string(&l).unwrap();
+        assert!(c.starts_with("var $plugins =\n[];") && c.matches("$plugins.push").count() == 1, "{c}");
+        assert!(!fs::read_to_string(j.pasta.join("www/js/plugins/TraduTool.js")).unwrap().contains("__TEXTOS__"));
+        tira(&j, &b);
+        assert_eq!(antes, retrato(&j.pasta));
+        poe(&j, &b);
+        fs::write(&l, "var $plugins = [1];").unwrap();
+        poe(&j, &b);
+        assert!(fs::read_to_string(&l).unwrap().contains("[1]"));
+        tira(&j, &b);
+        assert_eq!(fs::read_to_string(&l).unwrap(), "var $plugins = [1];");
+        poe(&j, &b);
+        fs::write(&l, "var $plugins = [2];").unwrap();
+        tira(&j, &b);
+        assert_eq!(fs::read_to_string(&l).unwrap(), "var $plugins = [2];");
     }
     #[test]
     fn editor_entra_sem_traducao_e_junto_com_ela_e_volta_igual() {
@@ -396,7 +696,12 @@ mod testes {
     }
     #[test]
     fn rpgmaker_antigo_entra_e_volta_igual() {
-        for (n, e, no_pacote) in [("xp-p", rgss::Edicao::Xp, true), ("xp-s", rgss::Edicao::Xp, false), ("ace-p", rgss::Edicao::Ace, true), ("ace-s", rgss::Edicao::Ace, false)] {
+        for (n, e, no_pacote) in [
+            ("xp-p", rgss::Edicao::Xp, true),
+            ("xp-s", rgss::Edicao::Xp, false),
+            ("ace-p", rgss::Edicao::Ace, true),
+            ("ace-s", rgss::Edicao::Ace, false),
+        ] {
             let (j, b) = antigo(n, e, no_pacote);
             let (antes, lidas) = (retrato(&j.pasta), falas(&j, &b));
             assert!(lidas.iter().any(|x| x == "Small Potion"));
@@ -443,7 +748,10 @@ mod testes {
         let antes = retrato(&j.pasta);
         let preso = fs::OpenOptions::new().read(true).share_mode(1).open(rgss::pacote(&j.exe, rgss::Edicao::Xp)).unwrap();
         let t = HashMap::from([("Fire".to_string(), "Fogo".to_string())]);
-        assert!(Encaixe::abre(&j, &b.join("dados")).unwrap().poe(&rec(), 0, &t, &HashMap::new()).is_err_and(|e| e.contains("Feche o jogo")));
+        assert!(Encaixe::abre(&j, &b.join("dados"))
+            .unwrap()
+            .poe(&rec(), 0, &t, &HashMap::new())
+            .is_err_and(|e| e.contains("Feche o jogo")));
         assert!(antes == retrato(&j.pasta), "falhou na primeira vez: nada pode ficar pela metade");
         drop(preso);
         tira(&j, &b);

@@ -44,7 +44,8 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
       } catch (e) {
         c.mostra();
         if (e !== 'FORA') throw e;
-        avisa('Este jogo guarda os saves fora da pasta dele, então não consigo copiar antes. Salve no jogo em outro espaço antes de continuar.',
+        avisa('Este jogo guarda os saves fora da pasta dele, então não consigo copiar antes.'
+          + ' Salve no jogo em outro espaço antes de continuar.',
           ['Mudar mesmo assim', () => manda(c, valor, true)]);
       } finally {
         c.ocupado = false;
@@ -63,11 +64,17 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
     cx.onfocus = () => cx.select();
     cx.onkeydown = e => {
       if (e.key === 'Enter') cx.blur();
-      if (e.key === 'Escape') { c.mostra(); cx.blur(); }
+      if (e.key === 'Escape') {
+        c.mostra();
+        cx.blur();
+      }
     };
     cx.onchange = () => {
       const texto = typeof c.valor === 'string', v = texto ? cx.value : numero(cx.value);
-      if (v === null) { c.mostra(); return avisa('Digite só números.'); }
+      if (v === null) {
+        c.mostra();
+        return avisa('Digite só números.');
+      }
       if (v !== c.valor) manda(c, v);
     };
     return c;
@@ -203,12 +210,12 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
     const titulo = v?.aberto && d?.fase === 'titulo', espera = !v?.aberto && Date.now() < abrindo;
     $('#ed-ponto').classList.toggle('on', !!v?.aberto);
     diz('#ed-estado', !v ? 'Procurando o jogo.'
-      : d?.erro ? `Jogo aberto, mas ele não deixou ler esta parte (${d.erro}). Tente outra aba.`
-      : titulo ? 'O jogo está na tela de título. Comece ou carregue um jogo para ver os valores.'
+        : d?.erro ? `Jogo aberto, mas ele não deixou ler esta parte (${d.erro}). Tente outra aba.`
+        : titulo ? 'O jogo está na tela de título. Comece ou carregue um jogo para ver os valores.'
         : v.aberto ? 'Jogo aberto. As mudanças valem na hora; para não perder, salve dentro do jogo.'
-          : espera ? 'Abrindo o jogo.'
-            : v.rodando ? 'O jogo está aberto, mas não responde. Espere um pouco; se continuar assim, feche e abra por aqui.'
-              : 'O jogo está fechado. Abra por aqui.');
+        : espera ? 'Abrindo o jogo.'
+        : v.rodando ? 'O jogo está aberto, mas não responde. Espere um pouco; se continuar assim, feche e abra por aqui.'
+        : 'O jogo está fechado. Abra por aqui.');
     $('#ed-abre').hidden = !v || v.rodando || espera;
     $('#ed-cx').hidden = !vale;
     $('#ed-procura').hidden = aba === 'grupo';
@@ -222,7 +229,7 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
     const quando = c && new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(c.quando);
     $('#ed-copia').textContent = !c ? 'Antes da primeira mudança, o TraduTool copia os seus saves.'
       : c.fora ? 'Este jogo guarda os saves em outro lugar, então não há cópia deles.'
-        : `Cópia dos seus saves: ${quando}.`;
+      : `Cópia dos seus saves: ${quando}.`;
     $('#ed-volta').hidden = !c?.arquivos;
     $('#ed-volta').disabled = !!aberto;
     $('#ed-volta').title = aberto ? 'Feche o jogo primeiro' : '';
@@ -257,14 +264,17 @@ export function editor({ chama, el, jogo, avisa, tenta, abre }) {
   $('#ed-abre').onclick = () => tenta(async () => {
     abrindo = Date.now() + 20000;
     pinta();
-    try { await abre(dono); } catch (e) { abrindo = 0; throw e; }
+    try { await abre(dono); } catch (e) {
+      abrindo = 0;
+      throw e;
+    }
   });
   $('#ed-volta').onclick = () => avisa(
     'Voltar aos saves dessa cópia? Os saves de agora saem do jogo e ficam guardados na pasta "dados".',
     ['Voltar', () => tenta(async () => {
       await chama('editor_volta', { id: dono });
       avisa('Pronto. O jogo voltou aos saves da cópia.', null, true);
-    })]);
+  })]);
 
   return {
     entra() {

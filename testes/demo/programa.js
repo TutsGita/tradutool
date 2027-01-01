@@ -55,10 +55,16 @@ const COMANDOS = {
   opcao: ({ id, chave, valor }) => muda(id, { [chave]: valor }),
   favorito: ({ id, valor }) => muda(id, { favorito: valor }),
   corrigir: ({ id, original, nova }) => { textos[id].t[original] = nova; },
-  nomes: ({ id, nomes }) => { textos[id].nomes = nomes; return []; },
+  nomes: ({ id, nomes }) => {
+    textos[id].nomes = nomes;
+    return [];
+  },
   jogar: ({ id }) => muda(id, { ultimo: Date.now() }),
   restaurar: ({ id }) => muda(id, { aplicado: false }),
-  tirar: ({ id }) => { jogos.splice(jogos.indexOf(acha(id)), 1); return false; },
+  tirar: ({ id }) => {
+    jogos.splice(jogos.indexOf(acha(id)), 1);
+    return false;
+  },
   capa: () => vazio,
   imagem: ({ id, tipo }) => tipo === 'arte' ? cena(id) : vazio,
   guardar_capa: ({ id, tipo }) => muda(id, { capa: tipo }),

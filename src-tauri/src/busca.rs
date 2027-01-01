@@ -1,7 +1,10 @@
 //! Busca de valores (Unity, Godot e RPG Maker XP, VX e VX Ace): acha na memoria do jogo escolhido o numero que a pessoa ve na tela e troca.
 //! So abre o processo cujo programa e o do jogo. Sem driver e sem pedir administrador.
 use crate::jogo::Jogo;
-use std::{path::Path, sync::atomic::{AtomicUsize, Ordering::Relaxed}};
+use std::{
+    path::Path,
+    sync::atomic::{AtomicUsize, Ordering::Relaxed},
+};
 
 type R<T> = Result<T, String>;
 type H = isize;
@@ -13,7 +16,17 @@ const BLOCO: usize = 1 << 20;
 
 #[repr(C)]
 #[derive(Default)]
-struct Regiao { base: usize, dona: usize, prot_ini: u32, parte: u32, tam: usize, estado: u32, prot: u32, tipo: u32, fim: u32 }
+struct Regiao {
+    base: usize,
+    dona: usize,
+    prot_ini: u32,
+    parte: u32,
+    tam: usize,
+    estado: u32,
+    prot: u32,
+    tipo: u32,
+    fim: u32,
+}
 #[link(name = "kernel32")]
 extern "system" {
     fn OpenProcess(a: u32, h: i32, p: u32) -> H;
@@ -60,8 +73,10 @@ impl Processo {
     fn regioes(&self) -> Vec<(usize, usize)> {
         let (mut v, mut e, mut r) = (vec![], 0, Regiao::default());
         while unsafe { VirtualQueryEx(self.0, e, &mut r, std::mem::size_of::<Regiao>()) } != 0 {
-            let gravavel = r.prot & 0xff & (0x04 | 0x08 | 0x40 | 0x80) != 0 && r.prot & 0x700 == 0; // 0x600: memoria da placa de video, lentissima de ler e sem valores do jogo
-            if r.estado == 0x1000 && gravavel && r.tipo != 0x40000 { // 0x40000: arquivo ou video mapeado
+            // 0x600: memoria da placa de video, lentissima de ler e sem valores do jogo
+            let gravavel = r.prot & 0xff & (0x04 | 0x08 | 0x40 | 0x80) != 0 && r.prot & 0x700 == 0;
+            if r.estado == 0x1000 && gravavel && r.tipo != 0x40000 {
+                // 0x40000: arquivo ou video mapeado
                 v.push((r.base, r.tam));
             }
             match r.base.checked_add(r.tam) {
@@ -161,7 +176,10 @@ fn sem_milhar(t: &str) -> Option<String> {
 
 /// O numero como aparece na tela: "12,5" tem uma casa. O jogo pode guardar 12,53 e mostrar arredondado ou cortado.
 #[derive(Clone, Copy)]
-struct Visto { v: f64, escala: f64 }
+struct Visto {
+    v: f64,
+    escala: f64,
+}
 impl Visto {
     fn de(t: &str) -> R<Self> {
         let t = sem_milhar(t.trim()).unwrap_or_default();
@@ -199,7 +217,13 @@ impl Visto {
 
 /// Uma busca em andamento. Cada lugar guarda endereco e tipo no mesmo numero.
 /// `longo`: o Godot guarda inteiro em 8 bytes.
-pub struct Busca { id: String, p: Processo, lugares: Vec<u64>, visto: Visto, longo: bool }
+pub struct Busca {
+    id: String,
+    p: Processo,
+    lugares: Vec<u64>,
+    visto: Visto,
+    longo: bool,
+}
 impl Busca {
     /// `vale` diz se ainda interessa: sair da pagina para a procura no bloco seguinte.
     pub fn comeca(j: &Jogo, valor: &str, vale: &(dyn Fn() -> bool + Sync)) -> R<Self> {
@@ -214,14 +238,16 @@ impl Busca {
         }
         let p = Processo(h);
         // blocos de 1 MB repartidos entre poucas linhas de trabalho, para nao parar o jogo num PC fraco
-        let blocos: Vec<(usize, usize)> = p.regioes().into_iter()
-            .flat_map(|(b, t)| (0..t).step_by(BLOCO).map(move |o| (b + o, (t - o).min(BLOCO + 4)))).collect();
+        let blocos: Vec<(usize, usize)> =
+            p.regioes().into_iter().flat_map(|(b, t)| (0..t).step_by(BLOCO).map(move |o| (b + o, (t - o).min(BLOCO + 4)))).collect();
         let (vez, total) = (AtomicUsize::new(0), AtomicUsize::new(0));
         let tipos: Vec<_> = TIPOS.iter().enumerate().filter(|(_, t)| procura_em(&j.motor, **t)).collect();
         let trabalha = || {
             let (mut l, mut b) = (vec![], vec![0u8; BLOCO + 4]); // 4 a mais: o numero de 8 bytes pode cruzar o bloco
             while let Some(&(base, tam)) = blocos.get(vez.fetch_add(1, Relaxed)) {
-                if !vale() { break; }
+                if !vale() {
+                    break;
+                }
                 let (n, antes) = (tam, l.len());
                 p.le_bloco(base, &mut b[..tam]);
                 for i in (0..n.min(BLOCO)).step_by(4).filter(|i| i + 4 <= n) {
@@ -231,7 +257,9 @@ impl Busca {
                         }
                     }
                 }
-                if total.fetch_add(l.len() - antes, Relaxed) > TETO { break; }
+                if total.fetch_add(l.len() - antes, Relaxed) > TETO {
+                    break;
+                }
             }
             l
         };
@@ -266,7 +294,9 @@ impl Busca {
                 ini = e;
                 // perto do fim da regiao a leitura grande falha inteira: tenta ate o fim da pagina
                 n = p.le(e, &mut b);
-                if n == 0 { n = p.le(e, &mut b[..4096 - e % 4096]); }
+                if n == 0 {
+                    n = p.le(e, &mut b[..4096 - e % 4096]);
+                }
             }
             let i = e - ini;
             i + 4 <= n && visto.bate(&b[i..n.min(i + 8)], t)
@@ -308,10 +338,18 @@ impl Busca {
             n += self.p.escreve(e, &b) as usize;
         }
         self.visto = novo;
-        if n == 0 { Err("O jogo não deixou mudar esse valor.".into()) } else { Ok(n) }
+        if n == 0 {
+            Err("O jogo não deixou mudar esse valor.".into())
+        } else {
+            Ok(n)
+        }
     }
-    pub fn quantos(&self) -> usize { self.lugares.len() }
-    pub fn e_de(&self, id: &str) -> bool { self.id == id && self.p.vivo() }
+    pub fn quantos(&self) -> usize {
+        self.lugares.len()
+    }
+    pub fn e_de(&self, id: &str) -> bool {
+        self.id == id && self.p.vivo()
+    }
 }
 
 #[cfg(test)]
@@ -337,17 +375,29 @@ mod testes {
             println!("RUBY {}", v.4);
         }
     }
-    struct Alvo { c: Child, l: BufReader<std::process::ChildStdout>, j: Jogo }
+    struct Alvo {
+        c: Child,
+        l: BufReader<std::process::ChildStdout>,
+        j: Jogo,
+    }
     impl Drop for Alvo {
-        fn drop(&mut self) { let _ = self.c.kill(); let _ = self.c.wait(); }
+        fn drop(&mut self) {
+            let _ = self.c.kill();
+            let _ = self.c.wait();
+        }
     }
     impl Alvo {
         fn novo(nome: &str) -> Self {
             // copia com nome proprio: cada teste acha so o seu
             let exe = std::env::temp_dir().join(format!("tradutool-alvo-{nome}.exe"));
             std::fs::copy(std::env::current_exe().unwrap(), &exe).unwrap();
-            let mut c = Command::new(&exe).args(["--exact", "busca::testes::alvo", "--nocapture"])
-                .env("TRADUTOOL_ALVO", "1").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+            let mut c = Command::new(&exe)
+                .args(["--exact", "busca::testes::alvo", "--nocapture"])
+                .env("TRADUTOOL_ALVO", "1")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
             let l = BufReader::new(c.stdout.take().unwrap());
             let mut a = Self { c, l, j: Jogo { id: nome.into(), exe, ..Default::default() } };
             a.espera("PRONTO");
@@ -357,7 +407,9 @@ mod testes {
             loop {
                 let mut s = String::new();
                 assert!(self.l.read_line(&mut s).unwrap() > 0, "o alvo fechou");
-                if let Some(i) = s.find(o_que) { return s[i + o_que.len()..].trim().into(); }
+                if let Some(i) = s.find(o_que) {
+                    return s[i + o_que.len()..].trim().into();
+                }
             }
         }
         fn diz(&mut self, s: &str) -> String {
@@ -405,16 +457,32 @@ mod testes {
         let f = |t: &str, x: f32| Visto::de(t).unwrap().bate(&x.to_le_bytes(), Tipo::Real);
         assert!(f("12,5", 12.53) && f("12.5", 12.46) && f("12", 12.9) && f("13", 12.9) && f("-3", -3.0));
         assert!(!f("12", 13.0) && !f("12", 11.4) && !f("12,5", 12.3) && !f("5", f32::NAN));
-        for t in ["", "abc", "1e99", "inf", "NaN"] { assert!(Visto::de(t).is_err(), "{t}"); }
+        for t in ["", "abc", "1e99", "inf", "NaN"] {
+            assert!(Visto::de(t).is_err(), "{t}");
+        }
         assert!(Busca::comeca(&Jogo::default(), "0", &|| true).is_err());
     }
     #[test]
     fn ponto_de_milhar_nao_vira_virgula() {
-        let casos = [("10.000", 10000.0), ("1,234", 1234.0), ("1.234.567", 1234567.0), ("1.234,50", 1234.5), ("1,234.5", 1234.5),
-            ("-2.500", -2500.0), ("0,125", 0.125), ("12,5", 12.5), ("1234,567", 1234.567), ("12.34", 12.34)];
-        for (t, v) in casos { assert_eq!(Visto::de(t).map(|x| x.v), Ok(v), "{t}"); }
+        let casos = [
+            ("10.000", 10000.0),
+            ("1,234", 1234.0),
+            ("1.234.567", 1234567.0),
+            ("1.234,50", 1234.5),
+            ("1,234.5", 1234.5),
+            ("-2.500", -2500.0),
+            ("0,125", 0.125),
+            ("12,5", 12.5),
+            ("1234,567", 1234.567),
+            ("12.34", 12.34),
+        ];
+        for (t, v) in casos {
+            assert_eq!(Visto::de(t).map(|x| x.v), Ok(v), "{t}");
+        }
         assert_eq!(Visto::de("10.000").unwrap().escala, 1.0);
-        for t in ["1.23.456", "1.234.56", "1,2,3", "1.234,567,8", "."] { assert!(Visto::de(t).is_err(), "{t}"); }
+        for t in ["1.23.456", "1.234.56", "1,2,3", "1.234,567,8", "."] {
+            assert!(Visto::de(t).is_err(), "{t}");
+        }
     }
     #[test]
     fn valor_que_nao_cabe_e_recusado_sem_mudar_nada() {
@@ -422,7 +490,9 @@ mod testes {
         let mut b = Busca::comeca(&a.j, "73511", &|| true).unwrap();
         a.diz("73498");
         b.estreita("73498").unwrap();
-        for t in ["99,5", "3000000000"] { assert!(b.muda(t).is_err(), "{t}"); }
+        for t in ["99,5", "3000000000"] {
+            assert!(b.muda(t).is_err(), "{t}");
+        }
         assert_eq!(a.diz("?"), "73498 73498.4 73498 73498");
     }
     #[test]
@@ -457,8 +527,8 @@ mod testes {
         let mut a = Alvo::novo("atalho");
         let pasta = std::env::temp_dir().join("tradutool-atalho");
         let _ = std::fs::remove_dir(&pasta); // tira so o atalho
-        let feito = Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&pasta).arg(std::env::temp_dir())
-            .stdout(Stdio::null()).status().unwrap();
+        let feito =
+            Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&pasta).arg(std::env::temp_dir()).stdout(Stdio::null()).status().unwrap();
         assert!(feito.success());
         a.j.exe = pasta.join("tradutool-alvo-atalho.exe");
         let achou = aberto(&a.j);

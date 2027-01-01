@@ -1,4 +1,5 @@
-// Traducao pela tela, lado do programa: recebe o que foi lido na janela do jogo, traduz o que e novo e manda de volta para desenhar por cima.
+// Traducao pela tela, lado do programa: recebe o que foi lido na janela do jogo,
+// traduz o que e novo e manda de volta para desenhar por cima.
 import { blocos, vale } from './leitura.js';
 
 const ESTADOS = {
@@ -6,7 +7,8 @@ const ESTADOS = {
   lendo: 'Lendo a tela do jogo. F8 esconde ou mostra o português. Deixe o TraduTool aberto.',
   minimizado: 'O jogo está minimizado.',
   cega: 'O Windows não está mostrando a imagem deste jogo. Se ele estiver em tela cheia, mude para janela nas opções dele.',
-  cheia: 'O jogo está em tela cheia exclusiva, e nada aparece por cima dele. Nas opções do jogo, mude para janela ou tela cheia sem bordas.',
+  cheia: 'O jogo está em tela cheia exclusiva, e nada aparece por cima dele.'
+    + ' Nas opções do jogo, mude para janela ou tela cheia sem bordas.',
 };
 const simples = t => t.toLowerCase().replace(/\s+/g, ' ').trim();
 const igual = (a, b) => simples(a) === simples(b);
@@ -14,7 +16,8 @@ const igual = (a, b) => simples(a) === simples(b);
 /** `op`: chama, traduz, jogo(id), nomes(id), viu(id, pares), avisa e pinta, da tela principal. */
 export function leitor({ chama, traduz, jogo, nomes, viu, avisa, pinta }) {
   let dono = null, estado = '', ultima = 0, antes = new Set();
-  // de um jogo so: `sabidas` tem original e portugues; `voando`, o que ainda esta sendo traduzido; `prontos`, o portugues que o jogo ja mostra
+  // de um jogo so: `sabidas` tem original e portugues; `voando`, o que ainda esta sendo traduzido;
+  // `prontos`, o portugues que o jogo ja mostra
   let sabidas = new Map(), voando = new Map(), prontos = new Set();
   /** No jogo que so traduz pela tela, as falas lidas ficam guardadas e podem ser corrigidas. */
   const guarda = id => !!jogo(id)?.motivo;
@@ -82,5 +85,12 @@ export function leitor({ chama, traduz, jogo, nomes, viu, avisa, pinta }) {
     estado = p.estado;
     pinta();
   }
-  return { liga, para, recebe, lendo: id => dono === id, diz: () => ESTADOS[estado] ?? '', atrapalha: () => estado === 'cega' || estado === 'cheia' };
+  return {
+    liga,
+    para,
+    recebe,
+    lendo: id => dono === id,
+    diz: () => ESTADOS[estado] ?? '',
+    atrapalha: () => estado === 'cega' || estado === 'cheia'
+  };
 }

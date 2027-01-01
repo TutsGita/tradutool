@@ -12,7 +12,22 @@ use std::{
 extern "system" {
     fn CreateCompatibleDC(h: isize) -> isize;
     fn DeleteDC(h: isize) -> i32;
-    fn CreateFontW(alt: i32, l: i32, e: i32, o: i32, peso: i32, i: u32, s: u32, r: u32, c: u32, p: u32, k: u32, q: u32, f: u32, n: *const u16) -> isize;
+    fn CreateFontW(
+        alt: i32,
+        l: i32,
+        e: i32,
+        o: i32,
+        peso: i32,
+        i: u32,
+        s: u32,
+        r: u32,
+        c: u32,
+        p: u32,
+        k: u32,
+        q: u32,
+        f: u32,
+        n: *const u16,
+    ) -> isize;
     fn SelectObject(h: isize, o: isize) -> isize;
     fn DeleteObject(o: isize) -> i32;
     fn GetTextExtentPoint32W(h: isize, s: *const u16, n: i32, t: *mut [i32; 2]) -> i32;

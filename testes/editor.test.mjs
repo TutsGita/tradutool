@@ -10,7 +10,10 @@ const LIGA = JSON.stringify({ porta: 51733, id: 'abc', chave: 'segredo' });
 function monta({ liga = LIGA, servidor = () => [500, ''] } = {}) {
   const pedidos = [], esperas = [];
   const modulos = {
-    fs: { readFileSync: () => { if (!liga) throw Error('sem arquivo'); return liga; } },
+    fs: { readFileSync: () => {
+      if (!liga) throw Error('sem arquivo');
+      return liga;
+    } },
     path: { join: (...p) => p.join('/'), dirname: p => p.replace(/\/[^/]*$/, '') },
     timers: { setTimeout: f => esperas.push(f) },
     http: {
@@ -67,7 +70,11 @@ function pede(m, p) {
   m.g(`var pedido = ${JSON.stringify(p)}`);
   return JSON.parse(m.g('JSON.stringify(TraduToolEditor(pedido))'));
 }
-const pronto = () => { const m = monta({ liga: null }); m.entra(); return m; };
+const pronto = () => {
+  const m = monta({ liga: null });
+  m.entra();
+  return m;
+};
 const muda = (m, p) => pede(m, { op: 'muda', ...p }).valor;
 
 test('sem o arquivo de ligação, o jogo não fala com ninguém', () => {
@@ -155,11 +162,11 @@ test('variável usada pelo jogo além da lista de nomes também aparece', () => 
 test('na tela de título não mexe em nada', () => {
   for (const s of ['SceneManager._scene = new Scene_Title()', 'SceneManager._scene = new Scene_EventedTitleMap()',
     'SceneManager._stack = [Scene_Title]; SceneManager._scene = new Scene_Options()', '$gameParty = null']) {
-    const m = pronto();
-    m.g(s);
-    assert.equal(pede(m, { op: 'ver', aba: 'grupo' }).fase, 'titulo', s);
-    assert.ok(pede(m, { op: 'muda', tipo: 'ouro', valor: 1 }).erro, s);
-  }
+      const m = pronto();
+      m.g(s);
+      assert.equal(pede(m, { op: 'ver', aba: 'grupo' }).fase, 'titulo', s);
+      assert.ok(pede(m, { op: 'muda', tipo: 'ouro', valor: 1 }).erro, s);
+    }
 });
 test('número inválido e personagem que não existe viram aviso, não travam o jogo', () => {
   const m = pronto();

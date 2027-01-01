@@ -6,9 +6,14 @@ const POUCOS = 20; // igual ao de busca.rs
 export function recado(quantos, valor) {
   const n = quantos?.toLocaleString('pt-BR');
   if (quantos == null) return 'Digite um número que você está vendo no jogo, como o dinheiro ou a vida.';
-  if (!quantos) return `Não achei ${valor}. Confira o número no jogo e comece de novo. Alguns jogos guardam o valor de um jeito que não dá para achar.`;
-  if (quantos > POUCOS) return `Achei ${valor} em ${n} lugares. Agora mude esse valor no jogo, gastando ou ganhando, e procure pelo número novo.`;
-  return quantos === 1 ? 'Restou só um lugar. Escolha o valor novo.' : `Restaram ${n} lugares. Escolha o valor novo ou continue procurando para ter mais certeza.`;
+  if (!quantos)
+    return `Não achei ${valor}. Confira o número no jogo e comece de novo.`
+      + ' Alguns jogos guardam o valor de um jeito que não dá para achar.';
+  if (quantos > POUCOS)
+    return `Achei ${valor} em ${n} lugares. Agora mude esse valor no jogo, gastando ou ganhando, e procure pelo número novo.`;
+  return quantos === 1
+    ? 'Restou só um lugar. Escolha o valor novo.'
+    : `Restaram ${n} lugares. Escolha o valor novo ou continue procurando para ter mais certeza.`;
 }
 
 /** `op` traz da tela principal: chama, jogo, avisa, tenta e abre. */
@@ -20,7 +25,7 @@ export function busca({ chama, jogo, avisa, tenta, abre }) {
     const espera = !aberto && Date.now() < abrindo, achou = quantos > 0;
     $('#bu-ponto').classList.toggle('on', !!aberto);
     diz('#bu-estado', aberto === undefined ? 'Procurando o jogo.'
-      : aberto ? 'Jogo aberto. Salve no jogo antes de mudar: o lugar errado pode fechar o jogo.'
+        : aberto ? 'Jogo aberto. Salve no jogo antes de mudar: o lugar errado pode fechar o jogo.'
         : espera ? 'Abrindo o jogo.' : 'O jogo está fechado. Abra e chegue até onde o valor aparece.');
     $('#bu-abre').hidden = aberto !== false || espera;
     $('#bu-cx').hidden = !aberto;
@@ -73,12 +78,18 @@ export function busca({ chama, jogo, avisa, tenta, abre }) {
     await chama('busca_zera').catch(() => {});
     pinta();
   }
-  $('#bu-zera').onclick = () => { zera(); $('#bu-valor').focus(); };
+  $('#bu-zera').onclick = () => {
+    zera();
+    $('#bu-valor').focus();
+  };
   $('#bu-abre').onclick = () => tenta(async () => {
     const minha = vez;
     abrindo = Date.now() + 20000;
     pinta();
-    try { await abre(dono); } catch (e) { if (minha === vez) abrindo = 0; throw e; }
+    try { await abre(dono); } catch (e) {
+      if (minha === vez) abrindo = 0;
+      throw e;
+    }
   });
   async function gira(minha) {
     while (minha === vez) {

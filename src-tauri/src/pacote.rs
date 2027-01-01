@@ -152,10 +152,12 @@ fn novo(f: &mut impl Read, total: u64) -> io::Result<Vec<Item>> {
 pub mod testes {
     use super::*;
     fn cifra(b: &[u8], mut c: u32) -> Vec<u8> {
-        b.chunks(4).flat_map(|x| {
-            let k = gira(&mut c).to_le_bytes();
-            x.iter().zip(k).map(|(a, k)| a ^ k).collect::<Vec<_>>()
-        }).collect()
+        b.chunks(4)
+            .flat_map(|x| {
+                let k = gira(&mut c).to_le_bytes();
+                x.iter().zip(k).map(|(a, k)| a ^ k).collect::<Vec<_>>()
+            })
+            .collect()
     }
     /// Monta um pacote como o RPG Maker faz.
     pub fn monta(versao: u8, arqs: &[(&str, &[u8])]) -> Vec<u8> {
@@ -186,7 +188,8 @@ pub mod testes {
     fn le_troca_e_devolve_igual() {
         for v in [1, 3] {
             let p = std::env::temp_dir().join(format!("tradutool-pacote-{v}"));
-            let antes = monta(v, &[("Data\\Map001.rxdata", b"um mapa"), ("Graphics\\a.png", b"figura"), ("data\\System.rxdata", b"sistema!!")]);
+            let antes =
+                monta(v, &[("Data\\Map001.rxdata", b"um mapa"), ("Graphics\\a.png", b"figura"), ("data\\System.rxdata", b"sistema!!")]);
             fs::write(&p, &antes).unwrap();
             let mut a = Pacote::abre(&p).unwrap();
             let nomes: Vec<_> = a.itens.iter().map(|i| i.nome.clone()).collect();

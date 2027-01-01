@@ -104,7 +104,8 @@ impl Arquivo {
         n.split('.').next().unwrap_or("").to_lowercase()
     }
 }
-const BANCO: [&str; 11] = ["actors", "classes", "skills", "items", "weapons", "armors", "enemies", "states", "system", "commonevents", "troops"];
+const BANCO: [&str; 11] =
+    ["actors", "classes", "skills", "items", "weapons", "armors", "enemies", "states", "system", "commonevents", "troops"];
 fn interessa(nome: &str, e: Edicao) -> bool {
     let n = nome.to_lowercase();
     let Some((r, x)) = n.strip_prefix("data/").and_then(|n| n.split_once('.')) else { return false };
@@ -188,7 +189,9 @@ fn campos_de(classe: &str) -> &'static [(&'static str, Uso)] {
     match classe {
         "RPG::Actor" => &[("@name", Pessoa), ("@nickname", Nome), ("@description", Descricao)],
         "RPG::Class" | "RPG::Enemy" => &[("@name", Nome)],
-        "RPG::Skill" | "RPG::Item" | "RPG::Weapon" | "RPG::Armor" => &[("@name", Nome), ("@description", Descricao), ("@message1", Termo), ("@message2", Termo)],
+        "RPG::Skill" | "RPG::Item" | "RPG::Weapon" | "RPG::Armor" => {
+            &[("@name", Nome), ("@description", Descricao), ("@message1", Termo), ("@message2", Termo)]
+        }
         "RPG::State" => &[("@name", Nome), ("@message1", Termo), ("@message2", Termo), ("@message3", Termo), ("@message4", Termo)],
         "RPG::Map" => &[("@display_name", Termo)],
         "RPG::System" => &[("@elements", Nome), ("@skill_types", Nome), ("@weapon_types", Nome), ("@armor_types", Nome)],
@@ -223,7 +226,9 @@ fn soltos(d: &mut Dados, f: &mut dyn FnMut(Uso, &str) -> Option<String>) {
             let Some((_, campos)) = objeto(d, x) else { continue };
             let Some(V::Obj(onde)) = campo(d, campos, "@parameters") else { continue };
             match (c, p) {
-                (102, [V::Obj(e), ..]) if vistas.insert(*e) => v.extend(lista(d, &p[0]).iter().enumerate().map(|(q, y)| (*e, q, y.clone(), Uso::Escolha))),
+                (102, [V::Obj(e), ..]) if vistas.insert(*e) => {
+                    v.extend(lista(d, &p[0]).iter().enumerate().map(|(q, y)| (*e, q, y.clone(), Uso::Escolha)))
+                }
                 (320 | 324, [_, n, ..]) => v.push((*onde, 1, n.clone(), Uso::Nome)),
                 (111, [V::Int(4), _, V::Int(1), n, ..]) => v.push((*onde, 3, n.clone(), Uso::Comparado)),
                 _ => {}
@@ -414,7 +419,10 @@ fn letra(exe: &Path, e: Edicao, s: &str) -> Letra {
         }
     }
     nomes.extend(padrao.iter().map(|x| x.to_string()));
-    let tam = valor("Font.default_size").and_then(|t| t.trim().split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()).filter(|t| (8..=60).contains(t)).unwrap_or(tam);
+    let tam = valor("Font.default_size")
+        .and_then(|t| t.trim().split(|c: char| !c.is_ascii_digit()).next()?.parse().ok())
+        .filter(|t| (8..=60).contains(t))
+        .unwrap_or(tam);
     let mut pastas = vec![exe.parent().unwrap_or(exe).join("Fonts")];
     let i = ini(exe);
     for n in ["RTP", "RTP1", "RTP2", "RTP3"] {

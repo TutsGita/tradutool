@@ -2,7 +2,13 @@
 //! E uma janela comum do Windows que nao recebe clique nem foco. Nao encosta no jogo.
 use crate::tela::Alvo;
 use serde::Deserialize;
-use std::{sync::{atomic::{AtomicBool, AtomicU64, Ordering::SeqCst}, Arc, Mutex}, time::Duration};
+use std::{
+    sync::{
+        atomic::{AtomicBool, AtomicU64, Ordering::SeqCst},
+        Arc, Mutex,
+    },
+    time::Duration,
+};
 
 type H = isize;
 const FUNDO: [u8; 3] = [22, 18, 20]; // #141216, na ordem azul, verde, vermelho
@@ -13,11 +19,37 @@ const ESTILO: u32 = 0x20 | 0x80000 | 0x80 | 0x8000000;
 
 #[repr(C)]
 #[derive(Default)]
-struct Cab { tam: u32, l: i32, a: i32, planos: u16, bits: u16, resto: [u32; 6], cor: u32 }
+struct Cab {
+    tam: u32,
+    l: i32,
+    a: i32,
+    planos: u16,
+    bits: u16,
+    resto: [u32; 6],
+    cor: u32,
+}
 #[repr(C)]
-struct Mistura { op: u8, fl: u8, forca: u8, formato: u8 }
+struct Mistura {
+    op: u8,
+    fl: u8,
+    forca: u8,
+    formato: u8,
+}
 #[repr(C)]
-struct Classe { tam: u32, estilo: u32, f: unsafe extern "system" fn(H, u32, usize, isize) -> isize, a: i32, b: i32, inst: H, icone: H, seta: H, fundo: H, menu: *const u16, nome: *const u16, mini: H }
+struct Classe {
+    tam: u32,
+    estilo: u32,
+    f: unsafe extern "system" fn(H, u32, usize, isize) -> isize,
+    a: i32,
+    b: i32,
+    inst: H,
+    icone: H,
+    seta: H,
+    fundo: H,
+    menu: *const u16,
+    nome: *const u16,
+    mini: H,
+}
 #[link(name = "user32")]
 extern "system" {
     fn RegisterClassExW(c: *const Classe) -> u16;
@@ -33,7 +65,17 @@ extern "system" {
     fn GetWindowLongW(h: H, i: i32) -> i32;
     fn SetWindowPos(h: H, d: H, x: i32, y: i32, l: i32, a: i32, f: u32) -> i32;
     fn ClientToScreen(h: H, p: *mut [i32; 2]) -> i32;
-    fn UpdateLayeredWindow(h: H, t: H, p: *const [i32; 2], s: *const [i32; 2], dc: H, o: *const [i32; 2], c: u32, m: *const Mistura, f: u32) -> i32;
+    fn UpdateLayeredWindow(
+        h: H,
+        t: H,
+        p: *const [i32; 2],
+        s: *const [i32; 2],
+        dc: H,
+        o: *const [i32; 2],
+        c: u32,
+        m: *const Mistura,
+        f: u32,
+    ) -> i32;
     fn DrawTextW(dc: H, t: *const u16, n: i32, r: *mut [i32; 4], f: u32) -> i32;
     fn GetDC(h: H) -> H;
     fn GetAsyncKeyState(t: i32) -> i16;
@@ -50,18 +92,48 @@ extern "system" {
     fn SetBkMode(dc: H, m: i32) -> i32;
     fn SetTextColor(dc: H, c: u32) -> u32;
     fn GdiFlush() -> i32;
-    fn CreateFontW(a: i32, l: i32, e: i32, o: i32, p: i32, i: u32, s: u32, r: u32, c: u32, op: u32, cp: u32, q: u32, f: u32, n: *const u16) -> H;
+    fn CreateFontW(
+        a: i32,
+        l: i32,
+        e: i32,
+        o: i32,
+        p: i32,
+        i: u32,
+        s: u32,
+        r: u32,
+        c: u32,
+        op: u32,
+        cp: u32,
+        q: u32,
+        f: u32,
+        n: *const u16,
+    ) -> H;
 }
 
 /// Um texto pronto e o lugar do original: x, y, largura e altura, a altura de uma linha e ate onde pode crescer para a direita.
 #[derive(Deserialize, Clone, PartialEq, Debug)]
-pub struct Bloco { pub t: String, pub r: [i32; 4], pub alt: i32, pub fim: i32, pub centro: bool }
+pub struct Bloco {
+    pub t: String,
+    pub r: [i32; 4],
+    pub alt: i32,
+    pub fim: i32,
+    pub centro: bool,
+}
 
 #[derive(Default)]
-struct Dados { blocos: Mutex<Vec<Bloco>>, versao: AtomicU64, fecha: AtomicBool }
-pub struct Camada { dados: Arc<Dados>, alvo: Arc<Mutex<Option<Alvo>>> }
+struct Dados {
+    blocos: Mutex<Vec<Bloco>>,
+    versao: AtomicU64,
+    fecha: AtomicBool,
+}
+pub struct Camada {
+    dados: Arc<Dados>,
+    alvo: Arc<Mutex<Option<Alvo>>>,
+}
 impl Drop for Camada {
-    fn drop(&mut self) { self.dados.fecha.store(true, SeqCst); }
+    fn drop(&mut self) {
+        self.dados.fecha.store(true, SeqCst);
+    }
 }
 impl Camada {
     pub fn abre() -> Self {
@@ -70,35 +142,58 @@ impl Camada {
         std::thread::spawn(move || cuida(&d, &a));
         c
     }
-    pub fn alvo(&self) -> Arc<Mutex<Option<Alvo>>> { self.alvo.clone() }
+    pub fn alvo(&self) -> Arc<Mutex<Option<Alvo>>> {
+        self.alvo.clone()
+    }
     pub fn mostra(&self, b: Vec<Bloco>) {
         *self.dados.blocos.lock().unwrap() = b;
         self.dados.versao.fetch_add(1, SeqCst);
     }
 }
-fn largo(s: &str) -> Vec<u16> { s.encode_utf16().chain([0]).collect() }
+fn largo(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
 
 /// F8 esconde ou mostra o portugues, so com o jogo na frente. A tecla continua chegando ao jogo.
 const ATALHO: i32 = 0x77;
 /// Diz se a tecla acabou de ser apertada e se continua presa. O bit mais baixo conta o toque rapido entre duas olhadas.
-fn aperto(presa: bool, estado: i16) -> (bool, bool) { (!presa && estado & (i16::MIN | 1) != 0, estado < 0) }
+fn aperto(presa: bool, estado: i16) -> (bool, bool) {
+    (!presa && estado & (i16::MIN | 1) != 0, estado < 0)
+}
 
 /// Mantem a camada colada no jogo: anda com ele, some quando ele some e fica logo acima dele, sem cobrir outros programas.
 fn cuida(d: &Dados, alvo: &Mutex<Option<Alvo>>) {
     unsafe extern "system" fn conversa(h: H, m: u32, w: usize, l: isize) -> isize {
-        if m == 0x84 { return -1; } // o clique passa direto para o jogo
+        if m == 0x84 {
+            return -1;
+        } // o clique passa direto para o jogo
         DefWindowProcW(h, m, w, l)
     }
     let (nome, vazio) = (largo("TraduToolCamada"), largo("TraduTool, tradução"));
     unsafe {
-        let c = Classe { tam: std::mem::size_of::<Classe>() as u32, estilo: 0, f: conversa, a: 0, b: 0, inst: 0, icone: 0, seta: 0, fundo: 0, menu: std::ptr::null(), nome: nome.as_ptr(), mini: 0 };
+        let c = Classe {
+            tam: std::mem::size_of::<Classe>() as u32,
+            estilo: 0,
+            f: conversa,
+            a: 0,
+            b: 0,
+            inst: 0,
+            icone: 0,
+            seta: 0,
+            fundo: 0,
+            menu: std::ptr::null(),
+            nome: nome.as_ptr(),
+            mini: 0,
+        };
         RegisterClassExW(&c);
         let h = CreateWindowExW(ESTILO, nome.as_ptr(), vazio.as_ptr(), 0x80000000, 0, 0, 1, 1, 0, 0, 0, 0);
         let (mut feita, mut aparece, mut onde) = ((u64::MAX, 0, 0), false, [i32::MIN; 2]);
         let (mut escondida, mut presa) = (false, false);
         while h != 0 && !d.fecha.load(SeqCst) {
             let mut m = [0u64; 6];
-            while PeekMessageW(&mut m, 0, 0, 0, 1) != 0 { DispatchMessageW(&m); }
+            while PeekMessageW(&mut m, 0, 0, 0, 1) != 0 {
+                DispatchMessageW(&m);
+            }
             let a = alvo.lock().unwrap().filter(|a| IsWindowVisible(a.janela) != 0 && IsIconic(a.janela) == 0);
             let versao = d.versao.load(SeqCst);
             let (apertou, segue) = aperto(presa, GetAsyncKeyState(ATALHO));
@@ -124,12 +219,16 @@ fn cuida(d: &Dados, alvo: &Mutex<Option<Alvo>>) {
             }
             std::thread::sleep(Duration::from_millis(30));
         }
-        if h != 0 { DestroyWindow(h); }
+        if h != 0 {
+            DestroyWindow(h);
+        }
     }
 }
 unsafe fn acima(h: H, jogo: H) {
     let antes = GetWindow(jogo, 3);
-    if antes == h { return; }
+    if antes == h {
+        return;
+    }
     let jogo_no_topo = GetWindowLongW(jogo, -20) & 8 != 0;
     SetWindowPos(h, if jogo_no_topo { -1 } else { antes }, 0, 0, 0, 0, 0x1 | 0x2 | 0x10);
 }
@@ -163,7 +262,9 @@ fn encaixa(b: &Bloco, l: i32, a: i32, chao: i32, mut mede: impl FnMut(i32, i32) 
     'letra: while px == maior || px >= 11 && px * 10 >= maior * 6 {
         for largura in [quer, cabe] {
             m = mede(px, largura);
-            if m.1 <= teto && m.0 <= largura { break 'letra; }
+            if m.1 <= teto && m.0 <= largura {
+                break 'letra;
+            }
         }
         px -= 1;
     }
@@ -202,7 +303,12 @@ unsafe fn pinta(dc: H, p: &mut [u8], blocos: &[Bloco], l: i32, a: i32) {
     SetTextColor(dc, LETRA);
     for b in blocos {
         let t: Vec<u16> = b.t.encode_utf16().collect();
-        let em_baixo = blocos.iter().filter(|o| o.r[1] > b.r[1] + b.r[3] / 2 && o.r[0] < b.r[0] + b.r[2] && b.r[0] < o.r[0] + o.r[2]).map(|o| o.r[1]).min().unwrap_or(a);
+        let em_baixo = blocos
+            .iter()
+            .filter(|o| o.r[1] > b.r[1] + b.r[3] / 2 && o.r[0] < b.r[0] + b.r[2] && b.r[0] < o.r[0] + o.r[2])
+            .map(|o| o.r[1])
+            .min()
+            .unwrap_or(a);
         let (q, px) = encaixa(b, l, a, em_baixo, |px, quer| mede(dc, &t, px, quer));
         for y in q[1]..q[3] {
             for x in q[0]..q[2] {
@@ -217,7 +323,13 @@ unsafe fn pinta(dc: H, p: &mut [u8], blocos: &[Bloco], l: i32, a: i32) {
         let alto = mede(dc, &t, px, largura.max(20)).1;
         let topo = q[1] + (q[3] - q[1] - alto) / 2;
         SelectObject(dc, f);
-        DrawTextW(dc, t.as_ptr(), t.len() as i32, &mut [q[0] + borda, topo, q[2] - borda, q[3]], 0x10 | 0x800 | if b.centro { 1 } else { 0 });
+        DrawTextW(
+            dc,
+            t.as_ptr(),
+            t.len() as i32,
+            &mut [q[0] + borda, topo, q[2] - borda, q[3]],
+            0x10 | 0x800 | if b.centro { 1 } else { 0 },
+        );
         SelectObject(dc, velha);
         DeleteObject(f);
         GdiFlush();
@@ -242,10 +354,16 @@ mod testes {
         assert_eq!(aperto(true, 0), (false, false));
         assert_eq!(aperto(false, 1), (true, false));
     }
-    fn b(r: [i32; 4], alt: i32, fim: i32, centro: bool) -> Bloco { Bloco { t: String::new(), r, alt, fim, centro } }
+    fn b(r: [i32; 4], alt: i32, fim: i32, centro: bool) -> Bloco {
+        Bloco { t: String::new(), r, alt, fim, centro }
+    }
     /// Letra de mentira: cada ponto de tamanho ocupa 10 pontos de largura no texto todo.
     fn texto(tamanho: i32) -> impl FnMut(i32, i32) -> (i32, i32) {
-        move |px, l| { let n = px * tamanho; let linhas = (n + l - 1) / l; (n.min(l), linhas * px * 13 / 10) }
+        move |px, l| {
+            let n = px * tamanho;
+            let linhas = (n + l - 1) / l;
+            (n.min(l), linhas * px * 13 / 10)
+        }
     }
     #[test]
     fn texto_que_cabe_fica_do_tamanho_do_original() {

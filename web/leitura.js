@@ -18,7 +18,7 @@ export function limpa(t) {
     .replace(/(^|[^\w])[l|](?='|\.\.|\s+[a-z])/g, (m, a) => a + 'I')
     .replace(/(?<=[a-z])€|€(?=[a-z])/g, 'e')
     .replace(/\b([A-Z][a-z]{2,})E\b/g, '$1e')
-    // o apostrofo sai como "l": "hels", "Youlre", "donlt"
+  // o apostrofo sai como "l": "hels", "Youlre", "donlt"
     .replace(/\b(he|she|it|that|what|who|where|there|here|let)ls\b/gi, "$1's")
     .replace(/\b(you|we|they)lre\b/gi, "$1're")
     .replace(/\b(you|we|they|she|it)lll?\b/gi, (m, a) => (/^(well|shell)$/i.test(m) ? m : a + "'ll"))
@@ -56,9 +56,17 @@ export function blocos(linhas, largura) {
     if (g) g.push(l); else grupos.push([l]);
   }
   const feitos = grupos.map(g => {
-    const x = Math.min(...g.map(l => l.r[0])), y = g[0].r[1], x2 = Math.max(...g.map(l => l.r[0] + l.r[2])), y2 = Math.max(...g.map(l => l.r[1] + l.r[3]));
+    const x = Math.min(...g.map(l => l.r[0])),
+      y = g[0].r[1],
+      x2 = Math.max(...g.map(l => l.r[0] + l.r[2])),
+      y2 = Math.max(...g.map(l => l.r[1] + l.r[3]));
     const t = g.reduce((s, l) => s + (!s || idioma(s.at(-1)) === 'ja' || /[\u3000-\u303f\uff00-\uffef]$/.test(s) ? '' : ' ') + l.t, '');
-    return { t, r: [x, y, x2 - x, y2 - y], alt: Math.round(g.reduce((s, l) => s + l.r[3], 0) / g.length), centro: Math.abs(x + x2 - largura) < largura * 0.06 };
+    return {
+      t,
+      r: [x, y, x2 - x, y2 - y],
+      alt: Math.round(g.reduce((s, l) => s + l.r[3], 0) / g.length),
+      centro: Math.abs(x + x2 - largura) < largura * 0.06
+    };
   });
   for (const b of feitos) {
     const ao_lado = feitos.filter(o => o !== b && o.r[0] > b.r[0] && o.r[1] < b.r[1] + b.r[3] && b.r[1] < o.r[1] + o.r[3]);
