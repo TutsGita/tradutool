@@ -255,11 +255,15 @@ TELA = f'''
           O TraduTool não usa internet e não envia nada. As traduções e as capas ficam na pasta "dados", ao lado do
           programa. Quando você tira um jogo da lista, tudo o que era dele é apagado.
         </p>
-        <h3>Feito com</h3>
+        <h3>Se algo der errado</h3>
+        <p>O relatório leva a versão do programa, o motor do jogo e os últimos erros. Não leva seu nome, suas pastas nem o nome dos jogos.</p>
+        <button class="q" id="relato" type="button">Copiar relatório de erro</button>
+        <h3>Sobre</h3>
         <p>
-          Tradutor Bergamot e modelos da Mozilla (MPL 2.0), XUnity.AutoTranslator e BepInEx (MIT), UnityDoorstop (LGPL
-          2.1) e Tauri (MIT).
+          TraduTool <span id="versao"></span>, programa livre (GPL 3.0) feito por TutsGita. Usa o tradutor Bergamot e os
+          modelos da Mozilla (MPL 2.0), XUnity.AutoTranslator e BepInEx (MIT), UnityDoorstop (LGPL 2.1) e Tauri (MIT).
         </p>
+        <button class="q" id="licencas" type="button">Ver as licenças</button>
       </section>
     </main>
     <div id="menu" popover role="menu" aria-label="Mais ações">

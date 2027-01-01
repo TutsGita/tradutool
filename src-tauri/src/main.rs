@@ -142,6 +142,23 @@ fn pendentes(dados: &Path, jogos: &[Jogo]) {
     let _ = if resta.is_empty() { fs::remove_file(&p) } else { fs::write(&p, serde_json::to_vec(&resta).unwrap()) };
 }
 
+/// "10.0.26100". O Windows 11 tambem comeca com 10.0; o que muda e o ultimo numero, de 22000 para cima.
+fn windows_versao() -> String {
+    #[repr(C)]
+    struct V {
+        tam: u32,
+        n: [u32; 4],
+        pacote: [u16; 128],
+    }
+    #[link(name = "ntdll")]
+    extern "system" {
+        fn RtlGetVersion(v: *mut V) -> i32;
+    }
+    let mut v = V { tam: std::mem::size_of::<V>() as u32, n: [0; 4], pacote: [0; 128] };
+    unsafe { RtlGetVersion(&mut v) };
+    format!("{}.{}.{}", v.n[0], v.n[1], v.n[2])
+}
+
 /// Memoria do PC em GB.
 fn memoria() -> f64 {
     #[repr(C)]
@@ -601,6 +618,24 @@ fn pasta(a: State<App>, id: String) -> R<()> {
     Command::new("explorer.exe").arg(a.jogo(&id)?.pasta).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 #[tauri::command]
+fn licencas(a: State<App>) -> R<()> {
+    let p = a.rec.with_file_name("licencas");
+    if !p.is_dir() {
+        return Err("A pasta \"licencas\" não está ao lado do programa.".into());
+    }
+    Command::new("explorer.exe").arg(p).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+/// Dados do PC para o relatorio de erro. O nome do usuario vai so para ser apagado do texto.
+#[tauri::command]
+fn pc() -> serde_json::Value {
+    serde_json::json!({
+        "versao": env!("CARGO_PKG_VERSION"),
+        "windows": windows_versao(),
+        "navegador": tauri::webview_version().unwrap_or_default(),
+        "usuario": std::env::var("USERNAME").unwrap_or_default(),
+    })
+}
+#[tauri::command]
 fn modelo(a: State<App>, par: String, peca: String) -> R<Response> {
     if !["enpt", "jaen", "esen"].contains(&par.as_str()) || !["model", "lex", "vocab"].contains(&peca.as_str()) {
         return Err("Modelo desconhecido.".into());
@@ -759,6 +794,8 @@ fn main() {
         .manage(app)
         .invoke_handler(tauri::generate_handler![
             comeco,
+            pc,
+            licencas,
             opcoes,
             adicionar,
             escolher,
@@ -880,6 +917,11 @@ mod testes {
             v,
             ["aberto", b, &format!("{b}.estragado"), &format!("{b}.json"), &format!("{b}.novo"), "janela", "jogos.json", "opcoes.json"]
         );
+    }
+    #[test]
+    fn le_a_versao_do_windows() {
+        let v: Vec<u32> = windows_versao().split('.').map(|x| x.parse().unwrap()).collect();
+        assert!(v[0] >= 10 && v[2] > 10000, "{v:?}");
     }
     #[test]
     fn lista_estragada_nao_apaga_traducoes() {

@@ -43,6 +43,7 @@ const nao = () => { throw 'Isto é só uma demonstração da tela: aqui nenhum j
 
 const COMANDOS = {
   comeco: () => ({ jogos: jogos.map(j => ({ ...j })), memoria: 16, nucleos: 8, processos: 1 }),
+  pc: () => ({ versao: '0.9.0', windows: '10.0.26100', navegador: '140.0', usuario: 'Fulano' }),
   opcoes: () => null,
   textos: ({ id }) => structuredClone(textos[id]),
   ler: ({ id }) => {

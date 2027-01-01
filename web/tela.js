@@ -4,6 +4,7 @@ import { nu, idioma, cargo, lingua } from './texto.js';
 import { editor } from './editor.js';
 import { busca } from './busca.js';
 import { leitor } from './leitor.js';
+import { anota, relato } from './relato.js';
 const $ = s => document.querySelector(s),
   $$ = s => [...document.querySelectorAll(s)],
   T = window.__TAURI__,
@@ -27,6 +28,10 @@ const jogo = () => jogos.find(j => j.id === atual),
   pronto = j => j.aplicado && j.feitas >= j.total && (j.total > 0 || j.motor !== 'unity') && !j.motor.startsWith('godot'),
   aoVivo = j => j.motor === 'unity' || j.motor.startsWith('godot');
 
+/** O que deu errado desde que o programa abriu, para o relatorio. */
+const erros = [];
+addEventListener('error', e => anota(erros, `${e.message} (${e.filename?.split('/').pop()}:${e.lineno})`));
+addEventListener('unhandledrejection', e => anota(erros, e.reason));
 function avisa(e, botao, bom) {
   const a = $('#aviso');
   a.hidden = !e;
@@ -46,7 +51,10 @@ const tenta = async f => {
   try {
     avisa();
     return await f();
-  } catch (e) { avisa(e); }
+  } catch (e) {
+    anota(erros, e);
+    avisa(e);
+  }
 };
 const poe = j => {
   const k = jogos.findIndex(x => x.id === j.id);
@@ -768,10 +776,8 @@ tenta(async () => {
   s.value = [...s.options].some(o => +o.value === c.processos) ? c.processos : 0;
   const usa = () => {
     recursos.maximo = +s.value || auto;
-    $('#proc-dica').textContent = `Usa cerca de ${(recursos.maximo * 0.6 + 0.3).toLocaleString(
-'pt-BR',
-{ maximumFractionDigits: 1 }
-)} GB de memória enquanto traduz; japonês usa mais. Mais núcleos terminam antes.`;
+    const gb = (recursos.maximo * 0.6 + 0.3).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+    $('#proc-dica').textContent = `Usa cerca de ${gb} GB de memória enquanto traduz; japonês usa mais. Mais núcleos terminam antes.`;
   };
   usa();
   s.onchange = () => tenta(async () => {
@@ -780,4 +786,11 @@ tenta(async () => {
     await chama('opcoes', { processos: +s.value });
   });
   pinta();
+  const pc = { ...await chama('pc'), memoria: c.memoria, nucleos: c.nucleos };
+  $('#versao').textContent = pc.versao;
+  $('#relato').onclick = () => tenta(async () => {
+    await navigator.clipboard.writeText(relato({ pc, jogo: jogo(), jogos, erros }));
+    avisa('Relatório copiado. Agora é só colar na mensagem de quem vai ajudar.', null, true);
+  });
+  $('#licencas').onclick = () => tenta(() => chama('licencas'));
 });

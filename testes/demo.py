@@ -21,6 +21,8 @@ def main():
     with sync_playwright() as p:
         navegador = p.chromium.launch()
         g = navegador.new_page(viewport={"width": 1280, "height": 760}, bypass_csp=True)
+        # a copia fica na pagina: nao mexe na area de transferencia de quem roda o teste
+        g.add_init_script("navigator.clipboard.writeText = async t => { window.copiado = t }")
         erros = []
         g.on("pageerror", lambda e: erros.append(str(e)))
         g.on("console", lambda m: erros.append(m.text) if m.type == "error" else None)
@@ -88,6 +90,15 @@ def main():
                 ok(f"{aba} cabe em {largura}", sobra <= 0 and g.evaluate("document.querySelector('main').clientWidth") > 500, sobra)
                 if largura == 1280:
                     foto(aba)
+        g.click(".aba[data-aba=opcoes]")
+        ok("mostra a versão", g.inner_text("#versao") == "0.9.0", g.inner_text("#versao"))
+        g.click("#licencas")
+        ok("botão das licenças responde", "demonstração" in aviso(), aviso())
+        g.click("#relato")
+        ok("avisa que copiou o relatório", "Relatório copiado" in aviso(), aviso())
+        copia = g.evaluate("window.copiado")
+        ok("o relatório tem versão, motor e erro", all(x in copia for x in ["TraduTool 0.9.0", "renpy 8", "Últimos erros"]), copia)
+        ok("e não tem nome de jogo", "Glass" not in copia and "Silent" not in copia, copia)
         ok("nenhum erro na página", not erros, erros)
         navegador.close()
     print("TUDO CERTO" if not falhas else f"{len(falhas)} FALHA(S)")

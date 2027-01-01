@@ -735,6 +735,11 @@ select option {
   color: var(--tx);
 }
 
+#p-opcoes .q {
+  justify-self: start;
+  align-self: flex-start;
+}
+
 #p-opcoes select {
   max-width: 340px;
   height: 42px;
